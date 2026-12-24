@@ -1,0 +1,3203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ИнфоКвиз · 5 класс</title>
+  <meta name="description" content="Интерактивный квиз по информатике для учеников 5 класса с QR-кодом и живым рейтингом" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg-1: #eef6ff;
+      --bg-2: #f4f1ff;
+      --bg-3: #e8fbf4;
+      --surface: #ffffff;
+      --surface-soft: #f5f8ff;
+      --border: #dce6f7;
+      --text: #1c2541;
+      --text-muted: #5a6a8a;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-soft: #eef2ff;
+      --accent-mint: #10b981;
+      --accent-mint-dark: #047857;
+      --accent-amber: #f59e0b;
+      --accent-amber-dark: #b45309;
+      --accent-coral: #ef4444;
+      --accent-coral-dark: #b91c1c;
+      --accent-blue: #2563eb;
+      --accent-blue-dark: #1d4ed8;
+      --shadow-card: 0 14px 36px rgba(34, 52, 102, 0.10), 0 3px 8px rgba(34, 52, 102, 0.05);
+      --shadow-soft: 0 6px 18px rgba(34, 52, 102, 0.07);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --font: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(79, 70, 229, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(37, 99, 235, 0.10), transparent 42%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2) 52%, var(--bg-3));
+      background-attachment: fixed;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.84);
+      border-bottom: 1px solid rgba(220, 230, 247, 0.9);
+      padding: 10px 18px;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 1.25rem;
+      box-shadow: 0 5px 12px rgba(79, 70, 229, 0.30);
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 6px 13px;
+      border-radius: 999px;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(34, 52, 102, 0.05);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      flex-shrink: 0;
+    }
+
+    .status-pill.online .status-dot {
+      background: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+    }
+
+    .status-pill.connecting .status-dot {
+      background: #3b82f6;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.28); opacity: 0.65; }
+    }
+
+    .sound-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 999px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      box-shadow: 0 2px 6px rgba(34, 52, 102, 0.05);
+      transition: transform 0.12s ease;
+    }
+
+    .sound-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Main Container */
+    .app-container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
+    }
+
+    /* File protocol banner */
+    .info-banner {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 1.5px solid #fcd34d;
+      color: #78350f;
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .info-banner strong {
+      font-weight: 900;
+    }
+
+    .info-banner .banner-icon {
+      font-size: 1.35rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .info-banner code {
+      background: rgba(255, 255, 255, 0.72);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.86em;
+    }
+
+    /* Generic Card */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      padding: 24px;
+    }
+
+    /* Pressable 3D Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 15px;
+      font-weight: 800;
+      font-size: 0.98rem;
+      padding: 12px 18px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #6366f1, #4f46e5);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--primary-dark), 0 10px 20px rgba(79, 70, 229, 0.25);
+    }
+    .btn-primary:active {
+      box-shadow: 0 2px 0 var(--primary-dark);
+    }
+
+    .btn-mint {
+      background: linear-gradient(180deg, #34d399, #10b981);
+      color: #fff;
+      box-shadow: 0 5px 0 var(--accent-mint-dark), 0 10px 20px rgba(16, 185, 129, 0.25);
+    }
+    .btn-mint:active {
+      box-shadow: 0 2px 0 var(--accent-mint-dark);
+    }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 4px 0 #d5e0f4;
+    }
+    .btn-soft:active {
+      box-shadow: 0 1px 0 #d5e0f4;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1.5px solid #fecaca;
+      box-shadow: 0 4px 0 #fca5a5;
+    }
+    .btn-danger:active {
+      box-shadow: 0 1px 0 #fca5a5;
+    }
+
+    .btn-lg {
+      padding: 15px 24px;
+      font-size: 1.12rem;
+      border-radius: 18px;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      border-radius: 11px;
+    }
+
+    /* ================= TEACHER DASHBOARD ================= */
+    .teacher-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .qr-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      position: sticky;
+      top: 78px;
+    }
+
+    .qr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 900;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .qr-frame {
+      background: #fff;
+      padding: 16px;
+      border-radius: 22px;
+      border: 3px solid #e2e8f8;
+      box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.06), 0 10px 26px rgba(34, 52, 102, 0.09);
+      width: 100%;
+      max-width: 290px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      cursor: zoom-in;
+      transition: transform 0.16s ease;
+    }
+
+    .qr-frame:hover {
+      transform: scale(1.02);
+    }
+
+    .qr-frame svg, .qr-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .room-code-box {
+      width: 100%;
+      background: linear-gradient(135deg, #eef2ff, #ecfdf5);
+      border: 2px dashed #a5b4fc;
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+
+    .room-code-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .room-code-value {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: var(--primary-dark);
+      line-height: 1.15;
+    }
+
+    .qr-url-preview {
+      width: 100%;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      word-break: break-all;
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+    }
+
+    .qr-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .qr-actions .span-2 {
+      grid-column: span 2;
+    }
+
+    /* Right column: KPIs + Podium + Table */
+    .teacher-right {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .kpi-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      flex-shrink: 0;
+    }
+
+    .kpi-icon.indigo { background: #eef2ff; }
+    .kpi-icon.mint { background: #ecfdf5; }
+    .kpi-icon.amber { background: #fffbeb; }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .kpi-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Podium */
+    .podium-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f7ff 55%, #ecfdf5 100%);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px 16px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid #e2e8f8;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 1.18rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .podium-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr 1fr;
+      gap: 12px;
+      align-items: end;
+      min-height: 175px;
+    }
+
+    .podium-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .podium-avatar {
+      font-size: 2.3rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
+
+    .podium-name {
+      font-weight: 900;
+      font-size: 0.98rem;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .podium-score {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    .podium-bar {
+      width: 100%;
+      border-radius: 16px 16px 8px 8px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .podium-slot.place-1 .podium-bar {
+      height: 104px;
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+    }
+    .podium-slot.place-2 .podium-bar {
+      height: 82px;
+      background: linear-gradient(180deg, #94a3b8, #64748b);
+    }
+    .podium-slot.place-3 .podium-bar {
+      height: 66px;
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+    }
+
+    /* Leaderboard Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .lb-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 8px;
+    }
+
+    .lb-table th {
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 12px;
+    }
+
+    .lb-row {
+      background: var(--surface-soft);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .lb-row td {
+      padding: 11px 12px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      vertical-align: middle;
+    }
+
+    .lb-row td:first-child {
+      border-radius: 14px 0 0 14px;
+      width: 54px;
+      text-align: center;
+      font-size: 1.05rem;
+    }
+
+    .lb-row td:last-child {
+      border-radius: 0 14px 14px 0;
+    }
+
+    .lb-row.is-me {
+      background: linear-gradient(90deg, #eef2ff, #ecfdf5);
+      outline: 2px solid var(--primary);
+    }
+
+    .lb-row.rank-1 { background: #fffbeb; }
+    .lb-row.rank-2 { background: #f1f5f9; }
+    .lb-row.rank-3 { background: #fff7ed; }
+
+    .lb-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 140px;
+    }
+
+    .lb-player-avatar {
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .me-tag {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      vertical-align: middle;
+    }
+
+    .progress-mini {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+    }
+
+    .progress-mini-bar {
+      flex: 1;
+      height: 8px;
+      background: #dbe4f5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-mini-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-status.finished {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .badge-status.playing {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .kick-btn {
+      border: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      font-weight: 900;
+      display: inline-grid;
+      place-items: center;
+      transition: background 0.14s ease;
+    }
+
+    .kick-btn:hover {
+      background: #fecaca;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state .empty-emoji {
+      font-size: 3rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* ================= STUDENT VIEW ================= */
+    .student-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Join screen */
+    .join-hero {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .join-hero h1 {
+      margin: 10px 0 6px;
+      font-size: clamp(1.7rem, 5vw, 2.25rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .join-hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 900;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .avatar-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .avatar-btn {
+      border: 2.5px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 15px;
+      padding: 10px 4px;
+      font-size: 1.75rem;
+      line-height: 1;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .avatar-btn:active {
+      transform: scale(0.92);
+    }
+
+    .avatar-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .nick-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      border: 2.5px solid var(--border);
+      border-radius: 15px;
+      padding: 13px 16px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+    }
+
+    .input-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .error-msg {
+      color: #b91c1c;
+      font-weight: 800;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+
+    /* Quiz card */
+    .quiz-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .q-counter {
+      font-weight: 900;
+      font-size: 0.96rem;
+      color: var(--primary-dark);
+    }
+
+    .quiz-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 900;
+      font-size: 0.84rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+    }
+
+    .stat-chip.streak {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #c2410c;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f6;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #06b6d4, #10b981);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .timer-track {
+      flex: 1;
+      height: 8px;
+      background: #edf1fa;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #f59e0b);
+      border-radius: 999px;
+      transition: width 0.15s linear, background 0.25s ease;
+    }
+
+    .timer-fill.danger {
+      background: linear-gradient(90deg, #ef4444, #f97316);
+    }
+
+    .timer-label {
+      font-weight: 900;
+      font-size: 0.9rem;
+      min-width: 46px;
+      text-align: right;
+      color: var(--text-muted);
+    }
+
+    .timer-label.danger {
+      color: #dc2626;
+    }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 900;
+      font-size: 0.82rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      margin: 0 0 16px;
+      font-size: clamp(1.22rem, 3.8vw, 1.52rem);
+      font-weight: 900;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    /* Visual Hint Widgets inside Questions */
+    .visual-box {
+      background: linear-gradient(135deg, #f8faff, #eef4ff);
+      border: 2px dashed #c7d6f5;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-height: 78px;
+      text-align: center;
+    }
+
+    .keycap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 56px;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #ffffff, #f1f5f9);
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 5px 0 #94a3b8, 0 8px 16px rgba(15, 23, 42, 0.10);
+      font-weight: 900;
+      font-size: 1.1rem;
+      color: #1e293b;
+      position: relative;
+    }
+
+    .keycap.wide {
+      min-width: 210px;
+      height: 46px;
+      font-size: 0.96rem;
+    }
+
+    .keycap .bump {
+      width: 20px;
+      height: 4px;
+      border-radius: 99px;
+      background: #4f46e5;
+      margin-top: 5px;
+    }
+
+    .keycap .sub {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #64748b;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    .visual-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: #fff;
+      border: 2px solid #c7d6f5;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--primary-dark);
+      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.08);
+    }
+
+    .cursor-demo {
+      font-family: 'Courier New', monospace;
+      font-size: 1.35rem;
+      font-weight: 900;
+      background: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      letter-spacing: 0.04em;
+    }
+
+    .cursor-bar {
+      display: inline-block;
+      width: 3px;
+      height: 1.1em;
+      background: #4f46e5;
+      vertical-align: -0.15em;
+      animation: blink 0.9s steps(1) infinite;
+      margin: 0 1px;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .toolbar-demo {
+      display: inline-flex;
+      gap: 8px;
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    .tb-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      color: #1e293b;
+    }
+
+    .tb-btn.bold { font-weight: 900; border-color: #6366f1; background: #eef2ff; color: #3730a3; }
+    .tb-btn.italic { font-style: italic; font-weight: 700; }
+    .tb-btn.under { text-decoration: underline; font-weight: 700; }
+
+    .hl-word {
+      background: #93c5fd;
+      color: #1e3a8a;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 900;
+    }
+
+    .plus-sign {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text-muted);
+    }
+
+    /* Answer Options (Kahoot-inspired accessible palette) */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      text-align: left;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.28;
+      transition: transform 0.1s ease, filter 0.16s ease, opacity 0.16s ease;
+    }
+
+    .opt-btn:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .opt-0 { background: linear-gradient(180deg, #f87171, #dc2626); box-shadow: 0 5px 0 #991b1b; }
+    .opt-1 { background: linear-gradient(180deg, #fbbf24, #d97706); box-shadow: 0 5px 0 #92400e; }
+    .opt-2 { background: linear-gradient(180deg, #34d399, #059669); box-shadow: 0 5px 0 #065f46; }
+    .opt-3 { background: linear-gradient(180deg, #60a5fa, #2563eb); box-shadow: 0 5px 0 #1e40af; }
+
+    .opt-btn:active:not(:disabled) {
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .opt-letter {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.26);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .opt-text {
+      flex: 1;
+    }
+
+    .opt-mark {
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .opt-btn.dimmed {
+      opacity: 0.42;
+      filter: grayscale(0.35);
+    }
+
+    .opt-btn.correct-reveal {
+      opacity: 1 !important;
+      filter: none !important;
+      background: linear-gradient(180deg, #10b981, #047857) !important;
+      box-shadow: 0 5px 0 #064e3b, 0 0 0 4px rgba(16, 185, 129, 0.32) !important;
+      transform: scale(1.015);
+    }
+
+    .opt-btn.wrong-reveal {
+      opacity: 1 !important;
+      filter: none !important;
+      background: linear-gradient(180deg, #ef4444, #b91c1c) !important;
+      box-shadow: 0 5px 0 #7f1d1d, 0 0 0 4px rgba(239, 68, 68, 0.28) !important;
+    }
+
+    /* Explanation Box */
+    .explanation-box {
+      margin-top: 16px;
+      border-radius: 18px;
+      padding: 15px 17px;
+      border: 2px solid transparent;
+      animation: popIn 0.22s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .explanation-box.good {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #064e3b;
+    }
+
+    .explanation-box.bad {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #7f1d1d;
+    }
+
+    .explanation-box.timeout {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+
+    .exp-title {
+      font-weight: 900;
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+
+    .exp-text {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.42;
+      margin: 0 0 12px;
+    }
+
+    /* Finish Screen */
+    .finish-hero {
+      background: linear-gradient(135deg, #4f46e5, #2563eb 52%, #06b6d4);
+      color: #fff;
+      border-radius: 24px;
+      padding: 26px 22px;
+      text-align: center;
+      margin-bottom: 18px;
+      box-shadow: 0 14px 32px rgba(79, 70, 229, 0.28);
+    }
+
+    .finish-medal {
+      font-size: 3.4rem;
+      line-height: 1;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .finish-title {
+      margin: 0;
+      font-size: clamp(1.5rem, 4.5vw, 2rem);
+      font-weight: 900;
+    }
+
+    .finish-rank-note {
+      margin: 6px 0 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      opacity: 0.94;
+    }
+
+    .finish-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .f-stat {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 16px;
+      padding: 12px 8px;
+      backdrop-filter: blur(6px);
+    }
+
+    .f-stat-val {
+      font-size: 1.38rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .f-stat-lbl {
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-top: 3px;
+    }
+
+    .review-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .review-item {
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 0.9rem;
+    }
+
+    .review-item.ok {
+      border-color: #6ee7b7;
+      background: #ecfdf5;
+    }
+
+    .review-item.no {
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .review-q {
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .review-a {
+      font-weight: 700;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      z-index: 200;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 26px;
+      padding: 24px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.30);
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-card.qr-zoom-card {
+      max-width: 580px;
+      text-align: center;
+    }
+
+    .qr-zoom-frame {
+      width: min(74vw, 440px);
+      height: min(74vw, 440px);
+      margin: 14px auto;
+      padding: 18px;
+      background: #fff;
+      border-radius: 24px;
+      border: 3px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+
+    .qr-zoom-frame svg, .qr-zoom-frame img {
+      width: 100%;
+      height: 100%;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      border: none;
+      background: var(--surface-soft);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .modal-field {
+      margin-bottom: 16px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-weight: 900;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .modal-field small {
+      display: block;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 5px;
+      line-height: 1.38;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1c2541;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 11px 20px;
+      border-radius: 999px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 400;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .teacher-grid {
+        grid-template-columns: 1fr;
+      }
+      .qr-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-container {
+        padding: 14px 12px 32px;
+      }
+      .card {
+        padding: 18px 15px;
+        border-radius: 20px;
+      }
+      .kpi-row {
+        grid-template-columns: 1fr;
+      }
+      .avatar-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .nick-row {
+        flex-direction: column;
+      }
+      .finish-stats {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+      }
+      .f-stat-val {
+        font-size: 1.15rem;
+      }
+      .podium-grid {
+        gap: 7px;
+      }
+      .podium-name {
+        max-width: 95px;
+        font-size: 0.84rem;
+      }
+      .lb-table th:nth-child(4),
+      .lb-table td:nth-child(4) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">💻</div>
+        <div>
+          <span id="brandTitle">ИнфоКвиз · 5 класс</span>
+          <span class="brand-sub" id="brandSub">Информатика · 1-й год обучения</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="mode-switch hidden" id="modeSwitch">
+          <button class="mode-btn active" id="btnModeTeacher" type="button">🎓 Экран учителя</button>
+          <button class="mode-btn" id="btnModeStudent" type="button">🎮 Режим ученика</button>
+        </div>
+        <button class="sound-btn" id="soundToggle" type="button" title="Включить или выключить звуки" aria-label="Звук">🔇</button>
+        <div class="status-pill connecting" id="statusPill">
+          <span class="status-dot"></span>
+          <span id="statusText">Подключение…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <!-- ==================== TEACHER VIEW ==================== -->
+    <section id="teacherView" class="hidden">
+      <div class="info-banner hidden" id="fileBanner">
+        <span class="banner-icon">💡</span>
+        <div>
+          <strong>Локальный предпросмотр:</strong> файл открыт прямо с диска (<code>file://</code>).
+          Чтобы ученики могли сканировать QR-код со своих телефонов через 4G, загрузите этот файл на бесплатный <strong>GitHub Pages</strong> (инструкция в <code>README.md</code>) или укажите публичную ссылку в разделе <strong>«⚙️ Настройки»</strong>.
+          Для проверки прямо сейчас нажмите <strong>«🧪 Тест в новой вкладке»</strong>!
+        </div>
+      </div>
+
+      <div class="teacher-grid">
+        <!-- Left QR Column -->
+        <aside class="card qr-panel">
+          <div class="qr-badge">📱 СКАНИРУЙТЕ QR-КОД С ТЕЛЕФОНА</div>
+
+          <div class="qr-frame" id="qrFrame" title="Нажмите, чтобы увеличить QR-код на весь экран">
+            <div style="color:#64748b;font-weight:700;">Генерация QR…</div>
+          </div>
+
+          <div class="room-code-box">
+            <div class="room-code-label">Код комнаты</div>
+            <div class="room-code-value" id="teacherRoomCode">K5-0000</div>
+          </div>
+
+          <div class="qr-url-preview" id="qrUrlPreview">—</div>
+
+          <div class="qr-actions">
+            <button class="btn btn-primary span-2" id="btnZoomQr" type="button">🔍 На весь экран</button>
+            <button class="btn btn-soft" id="btnCopyLink" type="button">📋 Скопировать</button>
+            <button class="btn btn-mint" id="btnTestTab" type="button">🧪 Тест в новой вкладке</button>
+            <button class="btn btn-soft" id="btnNewRoom" type="button">🔄 Новая комната</button>
+            <button class="btn btn-soft" id="btnExportCsv" type="button">📥 Скачать CSV</button>
+            <button class="btn btn-soft span-2" id="btnOpenSettings" type="button">⚙️ Настройки (ссылка QR / Firebase / очистка)</button>
+          </div>
+        </aside>
+
+        <!-- Right Leaderboard Column -->
+        <div class="teacher-right">
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-icon indigo">👥</div>
+              <div>
+                <div class="kpi-value" id="kpiJoined">0</div>
+                <div class="kpi-label">Подключилось</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon mint">🏁</div>
+              <div>
+                <div class="kpi-value" id="kpiFinished">0</div>
+                <div class="kpi-label">Завершили</div>
+              </div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon amber">⭐</div>
+              <div>
+                <div class="kpi-value" id="kpiAvg">—</div>
+                <div class="kpi-label">Средний результат</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Podium (appears when at least 1 finished player exists) -->
+          <div class="podium-card hidden" id="teacherPodiumCard">
+            <h2 class="section-title">
+              <span>🏆 Пьедестал победителей</span>
+              <span style="font-size:0.82rem;color:var(--text-muted);font-weight:800;">Топ-3</span>
+            </h2>
+            <div class="podium-grid" id="teacherPodiumGrid"></div>
+          </div>
+
+          <!-- Live Leaderboard Table -->
+          <div class="card">
+            <h2 class="section-title">
+              <span>📊 Живой рейтинг класса</span>
+              <span style="font-size:0.82rem;color:var(--text-muted);font-weight:800;" id="teacherSortNote">По верным ответам · затем по времени</span>
+            </h2>
+            <div id="teacherLeaderboardWrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STUDENT VIEW ==================== -->
+    <section id="studentView" class="student-wrap hidden">
+      <!-- 1. Join Card -->
+      <div id="studentJoinCard" class="card">
+        <div class="join-hero">
+          <span class="qr-badge">Комната: <span id="studentRoomBadge">K5-0000</span></span>
+          <h1>Привет, знаток ПК! 🚀</h1>
+          <p>15 интересных вопросов о компьютере, клавиатуре, тексте и безопасности</p>
+        </div>
+
+        <label class="field-label">1. Выбери свой аватар</label>
+        <div class="avatar-grid" id="avatarGrid"></div>
+
+        <label class="field-label" for="nicknameInput">2. Придумай никнейм</label>
+        <div class="nick-row">
+          <input
+            type="text"
+            id="nicknameInput"
+            class="text-input"
+            maxlength="18"
+            placeholder="Например: КосмоКот"
+            autocomplete="nickname"
+          />
+          <button class="btn btn-soft" id="btnRandomNick" type="button">🎲 Придумать ник</button>
+        </div>
+        <div class="input-hint">
+          <span>От 2 до 18 символов</span>
+          <span id="nickCharCount">0 / 18</span>
+        </div>
+
+        <div class="error-msg hidden" id="joinError"></div>
+
+        <button class="btn btn-mint btn-lg" id="btnStartQuiz" type="button" style="width:100%;">
+          Поехали! 🚀
+        </button>
+      </div>
+
+      <!-- 2. Active Quiz Card -->
+      <div id="studentQuizCard" class="card hidden">
+        <div class="quiz-top">
+          <div class="q-counter" id="qCounter">Вопрос 1 / 15</div>
+          <div class="quiz-stats">
+            <span class="stat-chip">✅ <span id="qCorrectCount">0</span></span>
+            <span class="stat-chip streak hidden" id="qStreakChip">🔥 x2</span>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="qProgressFill" style="width:6.6%;"></div>
+        </div>
+
+        <div class="timer-row">
+          <div class="timer-track">
+            <div class="timer-fill" id="qTimerFill"></div>
+          </div>
+          <div class="timer-label" id="qTimerLabel">30 с</div>
+        </div>
+
+        <div class="cat-pill" id="qCategory">🖥️ Компьютер</div>
+        <h2 class="question-text" id="qText">Текст вопроса</h2>
+        <div class="visual-box hidden" id="qVisual"></div>
+        <div class="options-grid" id="qOptions"></div>
+
+        <div class="explanation-box hidden" id="qExplanation">
+          <div class="exp-title" id="expTitle">Верно!</div>
+          <p class="exp-text" id="expText"></p>
+          <button class="btn btn-primary" id="btnNextQuestion" type="button" style="width:100%;">
+            Следующий вопрос →
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Finish & Live Leaderboard Card -->
+      <div id="studentFinishCard" class="hidden">
+        <div class="finish-hero">
+          <span class="finish-medal" id="finishMedal">🏆</span>
+          <h1 class="finish-title" id="finishTitle">Мастер Информатики!</h1>
+          <div class="finish-rank-note" id="finishRankNote">Ты завершил(а) квиз!</div>
+          <div class="finish-stats">
+            <div class="f-stat">
+              <div class="f-stat-val" id="finishScore">0 / 15</div>
+              <div class="f-stat-lbl">Верных ответов</div>
+            </div>
+            <div class="f-stat">
+              <div class="f-stat-val" id="finishAccuracy">0%</div>
+              <div class="f-stat-lbl">Точность</div>
+            </div>
+            <div class="f-stat">
+              <div class="f-stat-val" id="finishTime">0:00</div>
+              <div class="f-stat-lbl">Время</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title">
+            <span>🏅 Общий рейтинг комнаты</span>
+            <span style="font-size:0.8rem;color:var(--text-muted);font-weight:800;">Обновляется вживую</span>
+          </h2>
+          <div id="studentLeaderboardWrap"></div>
+        </div>
+
+        <div class="card">
+          <button class="btn btn-soft" id="btnToggleReview" type="button" style="width:100%;">
+            📖 Разбор моих ответов
+          </button>
+          <div class="review-list hidden" id="reviewList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fullscreen QR Modal -->
+  <div class="modal-backdrop hidden" id="qrZoomModal">
+    <div class="modal-card qr-zoom-card">
+      <button class="modal-close" data-close="qrZoomModal" type="button">✕</button>
+      <div class="qr-badge">📱 НАВЕДИТЕ КАМЕРУ ТЕЛЕФОНА</div>
+      <div class="qr-zoom-frame" id="qrZoomFrame"></div>
+      <div class="room-code-label">Код комнаты</div>
+      <div class="room-code-value" id="qrZoomCode" style="font-size:2.4rem;">K5-0000</div>
+      <div class="qr-url-preview" id="qrZoomUrl" style="margin-top:10px;">—</div>
+    </div>
+  </div>
+
+  <!-- Teacher Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <button class="modal-close" data-close="settingsModal" type="button">✕</button>
+      <h2 class="section-title" style="margin-bottom:16px;">⚙️ Настройки квиза</h2>
+
+      <div class="modal-field">
+        <label for="settingBaseUrl">Базовая ссылка для QR-кода (необязательно)</label>
+        <input
+          type="url"
+          id="settingBaseUrl"
+          class="text-input"
+          style="width:100%;font-size:0.95rem;"
+          placeholder="https://username.github.io/infoquiz5/"
+        />
+        <small>Оставьте пустым, чтобы использовать текущий адрес страницы. Полезно, если файл открыт с диска, а QR нужен для GitHub Pages.</small>
+      </div>
+
+      <div class="modal-field">
+        <label for="settingFbUrl">Firebase Realtime Database URL (необязательно)</label>
+        <input
+          type="url"
+          id="settingFbUrl"
+          class="text-input"
+          style="width:100%;font-size:0.95rem;"
+          placeholder="https://my-quiz-default-rtdb.firebaseio.com"
+        />
+        <small>По умолчанию синхронизация работает автоматически без регистрации через бесплатный MQTT (WSS). Укажите Firebase, только если школьная сеть блокирует порты 8084/8884.</small>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;">
+        <button class="btn btn-primary" id="btnSaveSettings" type="button" style="flex:1;">💾 Сохранить</button>
+        <button class="btn btn-danger" id="btnClearRoom" type="button">🗑️ Очистить комнату</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    //  КОНФИГУРАЦИЯ (можно редактировать при необходимости)
+    // =========================================================================
+    // Если хотите использовать свою базу Firebase Realtime Database (порт 443),
+    // вставьте её адрес сюда (например: "https://my-quiz-default-rtdb.firebaseio.com").
+    // Оставьте пустым — тогда синхронизация заработает автоматически через MQTT WSS.
+    const DEFAULT_FIREBASE_URL = "";
+
+    const QUIZ_CONFIG = {
+      title: "ИнфоКвиз · 5 класс",
+      secondsPerQuestion: 30,
+      topicPrefix: "inf5quiz_v1"
+    };
+
+    const AVATARS = ["🦊", "🐼", "🚀", "🤖", "🐱", "🦄", "🦖", "🐙", "🦉", "🎮", "⚡", "🌟"];
+
+    const NICK_ADJECTIVES = [
+      "Быстрый", "Умный", "Смелый", "Супер", "Кибер", "Пиксель",
+      "Космо", "Яркий", "Весёлый", "Шустрый", "Звёздный", "Ловкий"
+    ];
+    const NICK_NOUNS = [
+      "Котик", "Енот", "Панда", "Робот", "Совёнок", "Тигр",
+      "Дельфин", "Дракон", "Лисик", "Ёжик", "Герой", "Хакер"
+    ];
+
+    // =========================================================================
+    //  15 ВОПРОСОВ ПО ИНФОРМАТИКЕ ДЛЯ 5 КЛАССА (1-Й ГОД ОБУЧЕНИЯ)
+    //  correct: индекс правильного ответа (0..3)
+    // =========================================================================
+    const QUESTIONS = [
+      // --- Компьютер (4) ---
+      {
+        category: "🖥️ Компьютер",
+        text: "Какое устройство называют «мозгом» компьютера, потому что оно выполняет все команды и вычисления?",
+        visual: '<span class="visual-chip">🧠 «Мозг» внутри системного блока</span>',
+        options: ["Монитор", "Процессор", "Принтер", "Мышка"],
+        correct: 1,
+        explanation: "Процессор (CPU) — главный чип компьютера: он обрабатывает все данные и выполняет программы."
+      },
+      {
+        category: "🖥️ Компьютер",
+        text: "Какое устройство служит для ВВОДА текста и команд в компьютер?",
+        visual: '<span class="visual-chip">➡️ Ввод</span><span class="visual-chip">🖨️ Вывод</span><span class="visual-chip">🔊 Звук</span>',
+        options: ["Колонки", "Монитор", "Клавиатура", "Принтер"],
+        correct: 2,
+        explanation: "Клавиатура — устройство ввода: с её помощью мы вводим буквы, цифры и команды. Монитор, колонки и принтер — устройства вывода."
+      },
+      {
+        category: "🖥️ Компьютер",
+        text: "Как называется главный экран компьютера со значками, папками и панелью задач, который появляется после включения?",
+        visual: '<span class="visual-chip">🖥️ Главный экран</span><span class="visual-chip">📁 Папки и значки</span>',
+        options: ["Рабочий стол", "Блокнот", "Корзина", "Браузер"],
+        correct: 0,
+        explanation: "Как и на обычном школьном столе, на Рабочем столе компьютера лежат нужные файлы, папки и ярлыки программ."
+      },
+      {
+        category: "🖥️ Компьютер",
+        text: "Что происходит, если ты случайно удалил(а) нужный файл на компьютере обычным способом?",
+        visual: '<span class="visual-chip">📄 Файл</span><span class="plus-sign">→</span><span class="visual-chip">🗑️ Куда он попадает?</span>',
+        options: [
+          "Он навсегда исчезает через 1 секунду",
+          "Отправляется в Корзину, откуда его можно вернуть",
+          "Автоматически печатается на принтере",
+          "Отправляется по почте учителю"
+        ],
+        correct: 1,
+        explanation: "Обычно удалённый файл попадает в Корзину. Пока Корзину не очистили, файл легко восстановить!"
+      },
+
+      // --- Клавиатура (4) ---
+      {
+        category: "⌨️ Клавиатура",
+        text: "На каких двух клавишах есть маленькие выпуклые засечки, чтобы пальцы в клавиатурном тренажёре сами находили старт?",
+        visual: '<span class="keycap">А<span class="sub">F</span><span class="bump"></span></span><span class="plus-sign">и</span><span class="keycap">О<span class="sub">J</span><span class="bump"></span></span>',
+        options: ["Й и Ъ", "А и О (F и J)", "Я и Ю", "Ф и Э"],
+        correct: 1,
+        explanation: "Указательные пальцы ставят на «А» и «О» (в английской раскладке F и J) — выпуклые полоски помогают печатать не глядя!"
+      },
+      {
+        category: "⌨️ Клавиатура",
+        text: "Какую клавишу нужно удерживать, чтобы напечатать ОДНУ заглавную (большую) букву в начале предложения?",
+        visual: '<span class="keycap">⇧ Shift</span><span class="plus-sign">+</span><span class="keycap">п</span><span class="plus-sign">=</span><span class="visual-chip">П</span>',
+        options: ["Enter", "Shift", "Backspace", "Esc"],
+        correct: 1,
+        explanation: "Shift удобно удерживать, когда нужна одна заглавная буква или символ в верхнем ряду цифр (например, «!» или «?»)."
+      },
+      {
+        category: "⌨️ Клавиатура",
+        text: "Какая клавиша удаляет один лишний символ СЛЕВА от текстового курсора?",
+        visual: '<span class="cursor-demo">Компьютр<span class="cursor-bar"></span></span><span class="plus-sign">← удалить</span>',
+        options: ["Пробел (Space)", "Tab", "Backspace (←)", "Shift"],
+        correct: 2,
+        explanation: "Клавиша Backspace со стрелкой влево «съедает» символ прямо перед курсором — очень помогает исправлять опечатки!"
+      },
+      {
+        category: "⌨️ Клавиатура",
+        text: "Для чего нужна самая длинная клавиша внизу клавиатуры — Пробел?",
+        visual: '<span class="keycap wide">Пробел · Space</span>',
+        options: [
+          "Чтобы выключать компьютер",
+          "Чтобы отделять слова друг от друга",
+          "Чтобы удалять весь текст",
+          "Чтобы делать буквы цветными"
+        ],
+        correct: 1,
+        explanation: "Пробел ставит пустое место между словами. Кстати, по правилам печати между словами ставят ровно один пробел!"
+      },
+
+      // --- Текстовый редактор (4) ---
+      {
+        category: "📝 Текстовый редактор",
+        text: "Какую клавишу нажимают в текстовом редакторе, чтобы перейти на новую строку (начать новый абзац)?",
+        visual: '<span class="keycap">Enter ↵</span>',
+        options: ["Enter", "Shift", "Esc", "Пробел"],
+        correct: 0,
+        explanation: "Enter подтверждает ввод и переносит текстовый курсор на начало нового абзаца."
+      },
+      {
+        category: "📝 Текстовый редактор",
+        text: "Что нужно сделать ПЕРЕД тем, как изменить размер или цвет уже написанного слова?",
+        visual: '<span class="visual-chip">Я люблю <span class="hl-word">информатику</span>!</span>',
+        options: [
+          "Перезагрузить компьютер",
+          "Выделить это слово мышкой или клавиатурой",
+          "Удалить слово и закрыть программу",
+          "Трижды нажать на монитор пальцем"
+        ],
+        correct: 1,
+        explanation: "Программа должна знать, какой кусок текста менять — поэтому сначала слово или строку выделяют, а затем настраивают шрифт."
+      },
+      {
+        category: "📝 Текстовый редактор",
+        text: "Какая кнопка на панели инструментов делает выделенный текст ЖИРНЫМ?",
+        visual: '<div class="toolbar-demo"><span class="tb-btn bold">Ж</span><span class="tb-btn italic">К</span><span class="tb-btn under">Ч</span></div>',
+        options: [
+          "Кнопка с буквой Ж (или B)",
+          "Кнопка с буквой К (или I)",
+          "Кнопка с буквой Ч (или U)",
+          "Кнопка со значком принтера"
+        ],
+        correct: 0,
+        explanation: "«Ж» (B — Bold) делает текст жирным, «К» (I — Italic) — курсивным (наклонным), а «Ч» (U — Underline) — подчёркнутым."
+      },
+      {
+        category: "📝 Текстовый редактор",
+        text: "Какое сочетание клавиш помогает сначала СКОПИРОВАТЬ, а потом ВСТАВИТЬ выделенный текст?",
+        visual: '<span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">C</span><span class="plus-sign">→</span><span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">V</span>',
+        options: [
+          "Ctrl + S, а затем Ctrl + P",
+          "Ctrl + C, а затем Ctrl + V",
+          "Shift + Enter, а затем Esc",
+          "Alt + F4, а затем Пробел"
+        ],
+        correct: 1,
+        explanation: "Ctrl + C копирует выделенное в память (буфер обмена), а Ctrl + V вставляет копию в нужное место!"
+      },
+
+      // --- Документы и безопасность (3) ---
+      {
+        category: "🛡️ Документы и безопасность",
+        text: "Ой! Ты случайно удалил(а) целый абзац текста. Как его быстрее всего вернуть обратно?",
+        visual: '<span class="visual-chip">↩ Отменить</span><span class="plus-sign">или</span><span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">Z</span>',
+        options: [
+          "Нажать кнопку «Отменить» (стрелка назад ↩ / Ctrl + Z)",
+          "Закрыть документ и не сохранять",
+          "Посильнее потрясти мышку",
+          "Выключить экран монитора"
+        ],
+        correct: 0,
+        explanation: "Команда «Отменить» (Ctrl + Z) — настоящая машина времени в редакторе: она возвращает последнее действие назад."
+      },
+      {
+        category: "🛡️ Документы и безопасность",
+        text: "Ты дописал(а) интересный рассказ в текстовом документе. Что обязательно сделать, чтобы работа не пропала?",
+        visual: '<span class="visual-chip">💾 Сохранить</span><span class="plus-sign">→</span><span class="visual-chip">📁 Моя папка</span>',
+        options: [
+          "Просто нажать кнопку питания компьютера",
+          "Сохранить документ в папку под понятным именем",
+          "Выделить текст и нажать Backspace",
+          "Оставить его открытым до следующего урока"
+        ],
+        correct: 1,
+        explanation: "Всегда сохраняй файл (например, «Рассказ_Анна.docx») в свою папку — тогда он точно дождётся следующего урока!"
+      },
+      {
+        category: "🛡️ Документы и безопасность",
+        text: "Незнакомец в онлайн-чате пишет, что ты выиграл(а) приз, и просит прислать пароль и домашний адрес. Как поступить?",
+        visual: '<span class="visual-chip">🛡️ Правило безопасности в интернете</span>',
+        options: [
+          "Быстро отправить адрес, пока приз не отдали другому",
+          "Отправить только пароль, а адрес не говорить",
+          "Ничего не сообщать, закрыть чат и рассказать родителям или учителю",
+          "Переслать сообщение всем друзьям"
+        ],
+        correct: 2,
+        explanation: "Молодец! Пароли, адреса, номера телефонов и фото документов нельзя сообщать незнакомцам. Всегда советуйся со взрослыми."
+      }
+    ];
+
+    // =========================================================================
+    //  УТИЛИТЫ
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizeUrl(url) {
+      return String(url || "").trim().replace(/\/+$/, "");
+    }
+
+    function sanitizeRoomCode(raw) {
+      return String(raw || "")
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, "")
+        .slice(0, 12);
+    }
+
+    function generateRoomCode() {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let suffix = "";
+      for (let i = 0; i < 4; i++) {
+        suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+      return "K5-" + suffix;
+    }
+
+    function generatePlayerId() {
+      return "p_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function formatTime(ms) {
+      const totalSec = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    function getRankList(playersObj) {
+      return Object.values(playersObj || {})
+        .filter((p) => p && p.id && p.nickname)
+        .sort((a, b) => {
+          const correctDiff = (Number(b.correct) || 0) - (Number(a.correct) || 0);
+          if (correctDiff !== 0) return correctDiff;
+          const aFin = a.status === "finished" ? 1 : 0;
+          const bFin = b.status === "finished" ? 1 : 0;
+          if (bFin !== aFin) return bFin - aFin;
+          return (Number(a.totalTimeMs) || 0) - (Number(b.totalTimeMs) || 0);
+        });
+    }
+
+    // =========================================================================
+    //  ЗВУКИ (Web Audio API, по умолчанию выключено для класса)
+    // =========================================================================
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    function playTone(kind) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const notes =
+          kind === "correct" ? [523.25, 659.25, 783.99] :
+          kind === "wrong"   ? [293.66, 220] :
+          kind === "finish"  ? [523.25, 659.25, 783.99, 1046.5] :
+                               [440];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = kind === "wrong" ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.085);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.085 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.085);
+          osc.stop(now + idx * 0.085 + 0.26);
+        });
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    //  КОНФЕТТИ (легковесный canvas)
+    // =========================================================================
+    let confettiParticles = [];
+    let confettiRaf = null;
+
+    function launchConfetti(count = 48) {
+      const canvas = $("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#ec4899"];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: canvas.width * (0.25 + Math.random() * 0.5),
+          y: canvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 11 - 4,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        });
+      }
+      if (!confettiRaf) animateConfetti(canvas, ctx);
+    }
+
+    function animateConfetti(canvas, ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      confettiParticles = confettiParticles.filter((p) => p.life > 0);
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.34;
+        p.rot += p.vrot;
+        p.life -= 0.015;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      if (confettiParticles.length > 0) {
+        confettiRaf = requestAnimationFrame(() => animateConfetti(canvas, ctx));
+      } else {
+        confettiRaf = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // =========================================================================
+    //  3-УРОВНЕВЫЙ SYNC MANAGER (Firebase REST / MQTT WSS / LocalStorage + BC)
+    // =========================================================================
+    class SyncManager {
+      constructor({ room, fbUrl, onPlayers, onStatus }) {
+        this.room = room;
+        this.fbUrl = normalizeUrl(fbUrl);
+        this.onPlayers = onPlayers;
+        this.onStatus = onStatus;
+        this.players = {};
+        this.destroyed = false;
+        this.mqttClient = null;
+        this.mqttFallbackTimer = null;
+        this.fbPollTimer = null;
+        this.bc = null;
+        this.localKey = `inf5quiz_room_${this.room}`;
+        this.brokerLabel = "";
+        this._boundStorage = this._onStorage.bind(this);
+        this._boundVis = this._onVisibility.bind(this);
+      }
+
+      start() {
+        this.loadLocal();
+        this.setupLocalBus();
+
+        if (this.fbUrl) {
+          this.startFirebase();
+        } else {
+          this.startMqtt();
+        }
+      }
+
+      destroy() {
+        this.destroyed = true;
+        if (this.mqttFallbackTimer) clearTimeout(this.mqttFallbackTimer);
+        if (this.fbPollTimer) clearInterval(this.fbPollTimer);
+        if (this.mqttClient) {
+          try { this.mqttClient.end(true); } catch (_) {}
+          this.mqttClient = null;
+        }
+        if (this.bc) {
+          try { this.bc.close(); } catch (_) {}
+          this.bc = null;
+        }
+        window.removeEventListener("storage", this._boundStorage);
+        document.removeEventListener("visibilitychange", this._boundVis);
+      }
+
+      emitStatus(state, text) {
+        if (!this.destroyed && this.onStatus) this.onStatus(state, text);
+      }
+
+      emitPlayers() {
+        if (!this.destroyed && this.onPlayers) this.onPlayers({ ...this.players });
+      }
+
+      // --- Local mirror (localStorage + BroadcastChannel) ---
+      loadLocal() {
+        try {
+          const raw = localStorage.getItem(this.localKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              this.players = parsed;
+              this.emitPlayers();
+            }
+          }
+        } catch (_) {}
+      }
+
+      saveLocal() {
+        try {
+          localStorage.setItem(this.localKey, JSON.stringify(this.players));
+        } catch (_) {}
+      }
+
+      setupLocalBus() {
+        if ("BroadcastChannel" in window) {
+          try {
+            this.bc = new BroadcastChannel(`inf5quiz_${this.room}`);
+            this.bc.onmessage = (ev) => {
+              const msg = ev.data;
+              if (!msg || typeof msg !== "object") return;
+              if (msg.type === "upsert" && msg.player && msg.player.id) {
+                this.mergePlayer(msg.player);
+              } else if (msg.type === "delete" && msg.id) {
+                delete this.players[msg.id];
+                this.saveLocal();
+                this.emitPlayers();
+              } else if (msg.type === "clear") {
+                this.players = {};
+                this.saveLocal();
+                this.emitPlayers();
+              }
+            };
+          } catch (_) {}
+        }
+        window.addEventListener("storage", this._boundStorage);
+        document.addEventListener("visibilitychange", this._boundVis);
+      }
+
+      _onStorage(ev) {
+        if (ev.key === this.localKey) {
+          this.loadLocal();
+        }
+      }
+
+      _onVisibility() {
+        if (this.fbUrl && !document.hidden && !this.destroyed) {
+          this.pollFirebase();
+        }
+      }
+
+      mergePlayer(p) {
+        if (!p || !p.id) return;
+        const existing = this.players[p.id];
+        if (!existing || (Number(p.updatedAt) || 0) >= (Number(existing.updatedAt) || 0)) {
+          this.players[p.id] = p;
+          this.saveLocal();
+          this.emitPlayers();
+        }
+      }
+
+      // --- Tier 1: Firebase Realtime Database REST ---
+      startFirebase() {
+        this.emitStatus("connecting", "Облако (Firebase)…");
+        this.pollFirebase();
+        this.fbPollTimer = setInterval(() => {
+          if (!document.hidden && !this.destroyed) {
+            this.pollFirebase();
+          }
+        }, 2500);
+      }
+
+      async pollFirebase() {
+        try {
+          const res = await fetch(`${this.fbUrl}/rooms/${encodeURIComponent(this.room)}/players.json`, {
+            cache: "no-store"
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const remote = (data && typeof data === "object") ? data : {};
+          this.players = remote;
+          this.saveLocal();
+          this.emitPlayers();
+          this.emitStatus("online", "Онлайн (Firebase)");
+        } catch (_) {
+          this.emitStatus("local", "Локальный режим");
+        }
+      }
+
+      // --- Tier 2: Zero-Config MQTT over WSS ---
+      startMqtt() {
+        if (typeof mqtt === "undefined" || !mqtt.connect) {
+          this.emitStatus("local", "Локальный режим");
+          return;
+        }
+        this.connectMqttBroker("wss://broker.emqx.io:8084/mqtt", "EMQX", true);
+      }
+
+      connectMqttBroker(url, label, allowFallback) {
+        if (this.destroyed) return;
+        this.brokerLabel = label;
+        this.emitStatus("connecting", `Подключение (${label})…`);
+
+        if (this.mqttClient) {
+          try { this.mqttClient.end(true); } catch (_) {}
+          this.mqttClient = null;
+        }
+        if (this.mqttFallbackTimer) {
+          clearTimeout(this.mqttFallbackTimer);
+          this.mqttFallbackTimer = null;
+        }
+
+        let connectedOnce = false;
+        const topicWild = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/+`;
+        const clientId = `inf5_${this.room}_${Math.random().toString(16).slice(2, 10)}`;
+
+        try {
+          const client = mqtt.connect(url, {
+            clientId,
+            clean: true,
+            connectTimeout: 5000,
+            reconnectPeriod: 4000
+          });
+          this.mqttClient = client;
+
+          if (allowFallback) {
+            this.mqttFallbackTimer = setTimeout(() => {
+              if (!connectedOnce && !this.destroyed) {
+                this.connectMqttBroker("wss://broker.hivemq.com:8884/mqtt", "HiveMQ", false);
+              }
+            }, 5200);
+          } else {
+            this.mqttFallbackTimer = setTimeout(() => {
+              if (!connectedOnce && !this.destroyed) {
+                this.emitStatus("local", "Локальный режим");
+              }
+            }, 6000);
+          }
+
+          client.on("connect", () => {
+            if (this.destroyed) return;
+            connectedOnce = true;
+            if (this.mqttFallbackTimer) clearTimeout(this.mqttFallbackTimer);
+            this.emitStatus("online", `Онлайн (${label})`);
+            client.subscribe(topicWild, { qos: 1 });
+          });
+
+          client.on("message", (topic, payloadBuf) => {
+            if (this.destroyed) return;
+            const prefix = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/`;
+            if (!topic.startsWith(prefix)) return;
+            const id = topic.slice(prefix.length);
+            const raw = payloadBuf ? payloadBuf.toString() : "";
+            if (!raw) {
+              if (this.players[id]) {
+                delete this.players[id];
+                this.saveLocal();
+                this.emitPlayers();
+              }
+              return;
+            }
+            try {
+              const p = JSON.parse(raw);
+              if (p && p.id) this.mergePlayer(p);
+            } catch (_) {}
+          });
+
+          client.on("offline", () => {
+            if (!this.destroyed && !connectedOnce) {
+              this.emitStatus("local", "Локальный режим");
+            }
+          });
+
+          client.on("error", () => {
+            if (!this.destroyed && !connectedOnce && !allowFallback) {
+              this.emitStatus("local", "Локальный режим");
+            }
+          });
+        } catch (_) {
+          this.emitStatus("local", "Локальный режим");
+        }
+      }
+
+      // --- Public Write Operations ---
+      async publishPlayer(player) {
+        const record = { ...player, updatedAt: Date.now() };
+        this.mergePlayer(record);
+        if (this.bc) {
+          try { this.bc.postMessage({ type: "upsert", player: record }); } catch (_) {}
+        }
+
+        if (this.fbUrl) {
+          try {
+            await fetch(`${this.fbUrl}/rooms/${encodeURIComponent(this.room)}/players/${encodeURIComponent(record.id)}.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(record)
+            });
+          } catch (_) {}
+        } else if (this.mqttClient && this.mqttClient.connected) {
+          const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${record.id}`;
+          try {
+            this.mqttClient.publish(topic, JSON.stringify(record), { retain: true, qos: 1 });
+          } catch (_) {}
+        }
+      }
+
+      async removePlayer(id) {
+        if (!id) return;
+        delete this.players[id];
+        this.saveLocal();
+        this.emitPlayers();
+        if (this.bc) {
+          try { this.bc.postMessage({ type: "delete", id }); } catch (_) {}
+        }
+
+        if (this.fbUrl) {
+          try {
+            await fetch(`${this.fbUrl}/rooms/${encodeURIComponent(this.room)}/players/${encodeURIComponent(id)}.json`, {
+              method: "DELETE"
+            });
+          } catch (_) {}
+        } else if (this.mqttClient && this.mqttClient.connected) {
+          const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${id}`;
+          try {
+            this.mqttClient.publish(topic, "", { retain: true, qos: 1 });
+          } catch (_) {}
+        }
+      }
+
+      async clearRoom() {
+        const ids = Object.keys(this.players);
+        this.players = {};
+        this.saveLocal();
+        this.emitPlayers();
+        if (this.bc) {
+          try { this.bc.postMessage({ type: "clear" }); } catch (_) {}
+        }
+
+        if (this.fbUrl) {
+          try {
+            await fetch(`${this.fbUrl}/rooms/${encodeURIComponent(this.room)}/players.json`, {
+              method: "DELETE"
+            });
+          } catch (_) {}
+        } else if (this.mqttClient && this.mqttClient.connected) {
+          ids.forEach((id) => {
+            const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${id}`;
+            try {
+              this.mqttClient.publish(topic, "", { retain: true, qos: 1 });
+            } catch (_) {}
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    //  СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    const params = new URLSearchParams(window.location.search);
+    const paramRoom = sanitizeRoomCode(params.get("room"));
+    const paramFb = normalizeUrl(params.get("fb"));
+    const paramMode = (params.get("mode") || "").toLowerCase();
+
+    const isQrStudent = Boolean(paramRoom) && paramMode !== "teacher";
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem("inf5quiz_settings");
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveSettings(obj) {
+      try {
+        localStorage.setItem("inf5quiz_settings", JSON.stringify(obj));
+      } catch (_) {}
+    }
+
+    const settings = loadSettings();
+    let activeFbUrl = paramFb || normalizeUrl(settings.fbUrl) || normalizeUrl(DEFAULT_FIREBASE_URL);
+    let customBaseUrl = normalizeUrl(settings.baseUrl || "");
+
+    let currentMode = isQrStudent ? "student" : "teacher";
+    let roomCode = paramRoom || sanitizeRoomCode(localStorage.getItem("inf5quiz_teacher_room")) || generateRoomCode();
+    if (!isQrStudent) {
+      localStorage.setItem("inf5quiz_teacher_room", roomCode);
+    }
+
+    let sync = null;
+    let currentPlayers = {};
+
+    // Student session state
+    let studentState = {
+      id: "",
+      nickname: "",
+      avatar: AVATARS[0],
+      status: "idle", // idle | playing | finished
+      currentIndex: 0,
+      correct: 0,
+      streak: 0,
+      totalTimeMs: 0,
+      answers: [] // { qIndex, selected, correct, isRight, timeMs }
+    };
+    let selectedAvatar = AVATARS[0];
+    let questionStartTime = 0;
+    let questionTimer = null;
+    let questionLocked = false;
+
+    function studentSessionKey() {
+      return `inf5quiz_session_${roomCode}`;
+    }
+
+    function saveStudentSession() {
+      try {
+        localStorage.setItem(studentSessionKey(), JSON.stringify(studentState));
+      } catch (_) {}
+    }
+
+    function loadStudentSession() {
+      try {
+        const raw = localStorage.getItem(studentSessionKey());
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.id && parsed.nickname) return parsed;
+      } catch (_) {}
+      return null;
+    }
+
+    // =========================================================================
+    //  QR-КОД И ССЫЛКА ДЛЯ УЧЕНИКОВ
+    // =========================================================================
+    function buildStudentUrl() {
+      let base = customBaseUrl;
+      if (!base) {
+        base = window.location.href.split("?")[0].split("#")[0];
+      }
+      const sep = base.includes("?") ? "&" : "?";
+      let url = `${base}${sep}room=${encodeURIComponent(roomCode)}`;
+      if (activeFbUrl) {
+        url += `&fb=${encodeURIComponent(activeFbUrl)}`;
+      }
+      return url;
+    }
+
+    function renderQrInto(container, url) {
+      container.innerHTML = "";
+      if (typeof qrcode === "function") {
+        try {
+          const qr = qrcode(0, "M");
+          qr.addData(url);
+          qr.make();
+          container.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+          return;
+        } catch (_) {}
+      }
+      // Fallback API
+      const img = document.createElement("img");
+      img.alt = "QR-код для входа в квиз";
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(url)}`;
+      container.appendChild(img);
+    }
+
+    function refreshTeacherQr() {
+      const url = buildStudentUrl();
+      $("teacherRoomCode").textContent = roomCode;
+      $("qrUrlPreview").textContent = url;
+      renderQrInto($("qrFrame"), url);
+      $("qrZoomCode").textContent = roomCode;
+      $("qrZoomUrl").textContent = url;
+      renderQrInto($("qrZoomFrame"), url);
+      $("studentRoomBadge").textContent = roomCode;
+    }
+
+    // =========================================================================
+    //  РЕНДЕРИНГ РЕЙТИНГА (ОБЩИЙ ДЛЯ УЧИТЕЛЯ И УЧЕНИКА)
+    // =========================================================================
+    function renderLeaderboardHtml(list, { showKick = false, highlightId = "" } = {}) {
+      if (!list.length) {
+        return `
+          <div class="empty-state">
+            <span class="empty-emoji">📱</span>
+            <div style="font-weight:900;font-size:1.05rem;margin-bottom:4px;">Пока никто не подключился</div>
+            <div style="font-weight:700;font-size:0.9rem;">Ученики могут сканировать QR-код слева и выбрать никнейм!</div>
+          </div>
+        `;
+      }
+
+      const medals = ["🥇", "🥈", "🥉"];
+      const rows = list.map((p, idx) => {
+        const rank = idx + 1;
+        const rankClass = rank <= 3 ? `rank-${rank}` : "";
+        const meClass = highlightId && p.id === highlightId ? "is-me" : "";
+        const answered = Math.min(QUESTIONS.length, Math.max(0, Number(p.answered) || 0));
+        const pct = Math.round((answered / QUESTIONS.length) * 100);
+        const correct = Math.max(0, Number(p.correct) || 0);
+        const isFin = p.status === "finished";
+        const rankDisp = rank <= 3 ? medals[idx] : rank;
+        const safeNick = escapeHtml(p.nickname);
+        const safeAvatar = escapeHtml(p.avatar || "🙂");
+        const safeId = escapeHtml(p.id);
+
+        return `
+          <tr class="lb-row ${rankClass} ${meClass}">
+            <td>${rankDisp}</td>
+            <td>
+              <div class="lb-player">
+                <span class="lb-player-avatar">${safeAvatar}</span>
+                <span>
+                  ${safeNick}
+                  ${meClass ? '<span class="me-tag">Это ты!</span>' : ""}
+                </span>
+              </div>
+            </td>
+            <td style="font-weight:900;color:var(--primary-dark);white-space:nowrap;">
+              ${correct} / ${QUESTIONS.length}
+            </td>
+            <td>
+              <div class="progress-mini">
+                <div class="progress-mini-bar">
+                  <div class="progress-mini-fill" style="width:${pct}%"></div>
+                </div>
+                <span style="font-size:0.8rem;color:var(--text-muted);">${answered}/${QUESTIONS.length}</span>
+              </div>
+            </td>
+            <td style="white-space:nowrap;color:var(--text-muted);font-size:0.88rem;">
+              ${formatTime(p.totalTimeMs)}
+            </td>
+            <td>
+              <span class="badge-status ${isFin ? "finished" : "playing"}">
+                ${isFin ? "✅ Готово" : "⏳ В игре"}
+              </span>
+            </td>
+            ${showKick ? `
+              <td style="text-align:right;width:42px;">
+                <button class="kick-btn" type="button" data-kick-id="${safeId}" title="Удалить участника">✕</button>
+              </td>
+            ` : ""}
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Участник</th>
+                <th>Верно</th>
+                <th>Прогресс</th>
+                <th>Время</th>
+                <th>Статус</th>
+                ${showKick ? "<th></th>" : ""}
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderTeacherDashboard() {
+      const list = getRankList(currentPlayers);
+      const finishedList = list.filter((p) => p.status === "finished");
+      $("kpiJoined").textContent = list.length;
+      $("kpiFinished").textContent = finishedList.length;
+
+      if (finishedList.length > 0) {
+        const avg = finishedList.reduce((sum, p) => sum + (Number(p.correct) || 0), 0) / finishedList.length;
+        $("kpiAvg").textContent = `${avg.toFixed(1)} / ${QUESTIONS.length}`;
+      } else if (list.length > 0) {
+        const avg = list.reduce((sum, p) => sum + (Number(p.correct) || 0), 0) / list.length;
+        $("kpiAvg").textContent = `${avg.toFixed(1)} / ${QUESTIONS.length}`;
+      } else {
+        $("kpiAvg").textContent = "—";
+      }
+
+      // Podium (top-3 of finished players)
+      const podiumCard = $("teacherPodiumCard");
+      const podiumGrid = $("teacherPodiumGrid");
+      if (finishedList.length > 0) {
+        podiumCard.classList.remove("hidden");
+        const slots = [
+          { place: 2, medal: "🥈", p: finishedList[1] },
+          { place: 1, medal: "🥇", p: finishedList[0] },
+          { place: 3, medal: "🥉", p: finishedList[2] }
+        ];
+        podiumGrid.innerHTML = slots.map((s) => {
+          if (!s.p) {
+            return `<div class="podium-slot place-${s.place}" style="opacity:0.35;">
+              <div class="podium-avatar">❔</div>
+              <div class="podium-name">—</div>
+              <div class="podium-score">Ожидаем</div>
+              <div class="podium-bar">${s.medal}</div>
+            </div>`;
+          }
+          return `<div class="podium-slot place-${s.place}">
+            <div class="podium-avatar">${escapeHtml(s.p.avatar || "🙂")}</div>
+            <div class="podium-name">${escapeHtml(s.p.nickname)}</div>
+            <div class="podium-score">${Number(s.p.correct) || 0}/${QUESTIONS.length} · ${formatTime(s.p.totalTimeMs)}</div>
+            <div class="podium-bar">${s.medal}</div>
+          </div>`;
+        }).join("");
+      } else {
+        podiumCard.classList.add("hidden");
+      }
+
+      $("teacherLeaderboardWrap").innerHTML = renderLeaderboardHtml(list, { showKick: true });
+      $("teacherLeaderboardWrap").querySelectorAll("[data-kick-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-kick-id");
+          const player = currentPlayers[id];
+          const name = player ? player.nickname : "участника";
+          if (confirm(`Удалить «${name}» из рейтинга?`)) {
+            sync.removePlayer(id);
+            showToast("Участник удалён");
+          }
+        });
+      });
+    }
+
+    function renderStudentLeaderboard() {
+      const list = getRankList(currentPlayers);
+      $("studentLeaderboardWrap").innerHTML = renderLeaderboardHtml(list, {
+        showKick: false,
+        highlightId: studentState.id
+      });
+      if (studentState.status === "finished" && list.length > 0) {
+        const myIdx = list.findIndex((p) => p.id === studentState.id);
+        if (myIdx >= 0) {
+          $("finishRankNote").textContent = `Твоё место в рейтинге: ${myIdx + 1} из ${list.length}`;
+        }
+      }
+    }
+
+    function onPlayersUpdated(players) {
+      currentPlayers = players;
+      if (currentMode === "teacher") {
+        renderTeacherDashboard();
+      } else if (studentState.status === "finished") {
+        renderStudentLeaderboard();
+      }
+    }
+
+    function onStatusUpdated(state, text) {
+      const pill = $("statusPill");
+      pill.classList.remove("online", "connecting", "local");
+      pill.classList.add(state);
+      $("statusText").textContent = text;
+    }
+
+    // =========================================================================
+    //  СЦЕНАРИЙ УЧЕНИКА
+    // =========================================================================
+    function renderAvatarGrid() {
+      const grid = $("avatarGrid");
+      grid.innerHTML = AVATARS.map((em) => `
+        <button type="button" class="avatar-btn ${em === selectedAvatar ? "selected" : ""}" data-avatar="${em}" aria-label="Аватар ${em}">${em}</button>
+      `).join("");
+      grid.querySelectorAll(".avatar-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedAvatar = btn.getAttribute("data-avatar");
+          grid.querySelectorAll(".avatar-btn").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+        });
+      });
+    }
+
+    function randomNickname() {
+      const a = NICK_ADJECTIVES[Math.floor(Math.random() * NICK_ADJECTIVES.length)];
+      const n = NICK_NOUNS[Math.floor(Math.random() * NICK_NOUNS.length)];
+      const num = Math.random() < 0.4 ? Math.floor(Math.random() * 90 + 10) : "";
+      const nick = (a + n + num).slice(0, 18);
+      $("nicknameInput").value = nick;
+      $("nickCharCount").textContent = `${nick.length} / 18`;
+      $("joinError").classList.add("hidden");
+    }
+
+    function publishStudentProgress() {
+      if (!sync || !studentState.id) return;
+      sync.publishPlayer({
+        id: studentState.id,
+        nickname: studentState.nickname,
+        avatar: studentState.avatar,
+        status: studentState.status,
+        answered: studentState.answers.length,
+        correct: studentState.correct,
+        totalTimeMs: Math.round(studentState.totalTimeMs)
+      });
+    }
+
+    function startQuiz() {
+      const nick = $("nicknameInput").value.trim().slice(0, 18);
+      const err = $("joinError");
+      if (nick.length < 2) {
+        err.textContent = "Пожалуйста, введи никнейм (минимум 2 буквы) 🙂";
+        err.classList.remove("hidden");
+        $("nicknameInput").focus();
+        return;
+      }
+      err.classList.add("hidden");
+
+      studentState = {
+        id: generatePlayerId(),
+        nickname: nick,
+        avatar: selectedAvatar,
+        status: "playing",
+        currentIndex: 0,
+        correct: 0,
+        streak: 0,
+        totalTimeMs: 0,
+        answers: []
+      };
+      saveStudentSession();
+      publishStudentProgress();
+
+      $("studentJoinCard").classList.add("hidden");
+      $("studentFinishCard").classList.add("hidden");
+      $("studentQuizCard").classList.remove("hidden");
+      renderQuestion();
+    }
+
+    function stopQuestionTimer() {
+      if (questionTimer) {
+        clearInterval(questionTimer);
+        questionTimer = null;
+      }
+    }
+
+    function renderQuestion() {
+      stopQuestionTimer();
+      questionLocked = false;
+      const idx = studentState.currentIndex;
+      if (idx >= QUESTIONS.length) {
+        finishQuiz();
+        return;
+      }
+
+      const q = QUESTIONS[idx];
+      $("qCounter").textContent = `Вопрос ${idx + 1} / ${QUESTIONS.length}`;
+      $("qCorrectCount").textContent = studentState.correct;
+      const streakChip = $("qStreakChip");
+      if (studentState.streak >= 2) {
+        streakChip.textContent = `🔥 x${studentState.streak}`;
+        streakChip.classList.remove("hidden");
+      } else {
+        streakChip.classList.add("hidden");
+      }
+      $("qProgressFill").style.width = `${((idx + 1) / QUESTIONS.length) * 100}%`;
+      $("qCategory").textContent = q.category;
+      $("qText").textContent = q.text;
+
+      const visual = $("qVisual");
+      if (q.visual) {
+        visual.innerHTML = q.visual;
+        visual.classList.remove("hidden");
+      } else {
+        visual.classList.add("hidden");
+      }
+
+      const letters = ["A", "B", "C", "D"];
+      const opts = $("qOptions");
+      opts.innerHTML = q.options.map((text, i) => `
+        <button type="button" class="opt-btn opt-${i}" data-opt="${i}">
+          <span class="opt-letter">${letters[i]}</span>
+          <span class="opt-text">${escapeHtml(text)}</span>
+          <span class="opt-mark"></span>
+        </button>
+      `).join("");
+
+      opts.querySelectorAll(".opt-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosen = Number(btn.getAttribute("data-opt"));
+          submitAnswer(chosen);
+        });
+      });
+
+      $("qExplanation").classList.add("hidden");
+      $("btnNextQuestion").textContent =
+        idx === QUESTIONS.length - 1 ? "Посмотреть результаты 🏆" : "Следующий вопрос →";
+
+      // Start countdown
+      const totalMs = QUIZ_CONFIG.secondsPerQuestion * 1000;
+      questionStartTime = Date.now();
+      updateTimerUi(totalMs, totalMs);
+      questionTimer = setInterval(() => {
+        const elapsed = Date.now() - questionStartTime;
+        const left = Math.max(0, totalMs - elapsed);
+        updateTimerUi(left, totalMs);
+        if (left <= 0) {
+          stopQuestionTimer();
+          submitAnswer(-1); // timeout
+        }
+      }, 150);
+    }
+
+    function updateTimerUi(leftMs, totalMs) {
+      const pct = Math.max(0, Math.min(100, (leftMs / totalMs) * 100));
+      const sec = Math.ceil(leftMs / 1000);
+      const fill = $("qTimerFill");
+      const label = $("qTimerLabel");
+      fill.style.width = `${pct}%`;
+      label.textContent = `${sec} с`;
+      const isDanger = sec <= 7;
+      fill.classList.toggle("danger", isDanger);
+      label.classList.toggle("danger", isDanger);
+    }
+
+    function submitAnswer(chosenIdx) {
+      if (questionLocked) return;
+      questionLocked = true;
+      stopQuestionTimer();
+
+      const idx = studentState.currentIndex;
+      const q = QUESTIONS[idx];
+      const maxMs = QUIZ_CONFIG.secondsPerQuestion * 1000;
+      const elapsed = Math.min(maxMs, Math.max(0, Date.now() - questionStartTime));
+      const isTimeout = chosenIdx === -1;
+      const isRight = chosenIdx === q.correct;
+
+      studentState.totalTimeMs += elapsed;
+      if (isRight) {
+        studentState.correct += 1;
+        studentState.streak += 1;
+        playTone("correct");
+        launchConfetti(42);
+      } else {
+        studentState.streak = 0;
+        playTone("wrong");
+      }
+
+      studentState.answers.push({
+        qIndex: idx,
+        selected: chosenIdx,
+        correct: q.correct,
+        isRight,
+        timeMs: Math.round(elapsed)
+      });
+
+      $("qCorrectCount").textContent = studentState.correct;
+      if (studentState.streak >= 2) {
+        $("qStreakChip").textContent = `🔥 x${studentState.streak}`;
+        $("qStreakChip").classList.remove("hidden");
+      } else {
+        $("qStreakChip").classList.add("hidden");
+      }
+
+      // Highlight options
+      $("qOptions").querySelectorAll(".opt-btn").forEach((btn, i) => {
+        btn.disabled = true;
+        const mark = btn.querySelector(".opt-mark");
+        if (i === q.correct) {
+          btn.classList.add("correct-reveal");
+          mark.textContent = "✅";
+        } else if (i === chosenIdx && !isRight) {
+          btn.classList.add("wrong-reveal");
+          mark.textContent = "❌";
+        } else {
+          btn.classList.add("dimmed");
+        }
+      });
+
+      // Explanation
+      const expBox = $("qExplanation");
+      expBox.classList.remove("good", "bad", "timeout", "hidden");
+      if (isTimeout) {
+        expBox.classList.add("timeout");
+        $("expTitle").textContent = "⏱️ Время вышло!";
+      } else if (isRight) {
+        expBox.classList.add("good");
+        $("expTitle").textContent = studentState.streak >= 3
+          ? `🎉 Супер! Серия ${studentState.streak} подряд!`
+          : "🎉 Отлично! Верный ответ!";
+      } else {
+        expBox.classList.add("bad");
+        $("expTitle").textContent = "😅 Почти! Запомним на будущее:";
+      }
+      $("expText").textContent = q.explanation;
+
+      saveStudentSession();
+      publishStudentProgress();
+    }
+
+    function nextQuestion() {
+      studentState.currentIndex += 1;
+      saveStudentSession();
+      if (studentState.currentIndex >= QUESTIONS.length) {
+        finishQuiz();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function getResultTitle(score) {
+      if (score >= 13) return { medal: "🏆", title: "Мастер Информатики!" };
+      if (score >= 10) return { medal: "🥇", title: "Цифровой Знаток!" };
+      if (score >= 7)  return { medal: "🥈", title: "Уверенный Пользователь!" };
+      return { medal: "🌟", title: "Юный Исследователь!" };
+    }
+
+    function finishQuiz() {
+      stopQuestionTimer();
+      studentState.status = "finished";
+      saveStudentSession();
+      publishStudentProgress();
+      playTone("finish");
+      launchConfetti(85);
+
+      const { medal, title } = getResultTitle(studentState.correct);
+      const pct = Math.round((studentState.correct / QUESTIONS.length) * 100);
+      $("finishMedal").textContent = medal;
+      $("finishTitle").textContent = title;
+      $("finishScore").textContent = `${studentState.correct} / ${QUESTIONS.length}`;
+      $("finishAccuracy").textContent = `${pct}%`;
+      $("finishTime").textContent = formatTime(studentState.totalTimeMs);
+
+      // Build review list
+      const rev = $("reviewList");
+      rev.innerHTML = studentState.answers.map((a, idx) => {
+        const q = QUESTIONS[a.qIndex];
+        const yourAns = a.selected >= 0 ? q.options[a.selected] : "Время вышло";
+        const rightAns = q.options[q.correct];
+        return `
+          <div class="review-item ${a.isRight ? "ok" : "no"}">
+            <div class="review-q">${a.isRight ? "✅" : "❌"} ${idx + 1}. ${escapeHtml(q.text)}</div>
+            <div class="review-a">
+              Твой ответ: <strong>${escapeHtml(yourAns)}</strong>
+              ${a.isRight ? "" : ` · Верный: <strong>${escapeHtml(rightAns)}</strong>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      $("studentJoinCard").classList.add("hidden");
+      $("studentQuizCard").classList.add("hidden");
+      $("studentFinishCard").classList.remove("hidden");
+      renderStudentLeaderboard();
+    }
+
+    function showStudentView() {
+      $("teacherView").classList.add("hidden");
+      $("studentView").classList.remove("hidden");
+      $("studentRoomBadge").textContent = roomCode;
+
+      const saved = loadStudentSession();
+      if (saved) {
+        studentState = saved;
+        if (saved.status === "finished") {
+          finishQuiz();
+          return;
+        }
+        if (saved.status === "playing" && saved.currentIndex < QUESTIONS.length) {
+          $("studentJoinCard").classList.add("hidden");
+          $("studentFinishCard").classList.add("hidden");
+          $("studentQuizCard").classList.remove("hidden");
+          renderQuestion();
+          return;
+        }
+      }
+
+      $("studentJoinCard").classList.remove("hidden");
+      $("studentQuizCard").classList.add("hidden");
+      $("studentFinishCard").classList.add("hidden");
+      renderAvatarGrid();
+    }
+
+    function showTeacherView() {
+      stopQuestionTimer();
+      $("studentView").classList.add("hidden");
+      $("teacherView").classList.remove("hidden");
+      $("fileBanner").classList.toggle("hidden", window.location.protocol !== "file:" || Boolean(customBaseUrl));
+      refreshTeacherQr();
+      renderTeacherDashboard();
+    }
+
+    // =========================================================================
+    //  ЭКСПОРТ CSV (UTF-8 BOM + ";" для русского Excel)
+    // =========================================================================
+    function exportCsv() {
+      const list = getRankList(currentPlayers);
+      if (!list.length) {
+        showToast("Пока нечего скачивать — список пуст");
+        return;
+      }
+      const csvCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const header = ["Место", "Никнейм", "Аватар", "Верных ответов", "Всего вопросов", "Точность (%)", "Время", "Статус"];
+      const lines = [header.map(csvCell).join(";")];
+      list.forEach((p, idx) => {
+        const correct = Number(p.correct) || 0;
+        const acc = Math.round((correct / QUESTIONS.length) * 100);
+        lines.push([
+          idx + 1,
+          p.nickname,
+          p.avatar || "",
+          correct,
+          QUESTIONS.length,
+          acc,
+          formatTime(p.totalTimeMs),
+          p.status === "finished" ? "Завершил" : "В игре"
+        ].map(csvCell).join(";"));
+      });
+
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `InfoQuiz5_${roomCode}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast("📥 CSV сохранён!");
+    }
+
+    // =========================================================================
+    //  ИНИЦИАЛИЗАЦИЯ СИНХРОНИЗАЦИИ И СОБЫТИЙ
+    // =========================================================================
+    function startSync() {
+      if (sync) sync.destroy();
+      currentPlayers = {};
+      sync = new SyncManager({
+        room: roomCode,
+        fbUrl: activeFbUrl,
+        onPlayers: onPlayersUpdated,
+        onStatus: onStatusUpdated
+      });
+      sync.start();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      $("btnModeTeacher").classList.toggle("active", mode === "teacher");
+      $("btnModeStudent").classList.toggle("active", mode === "student");
+      if (mode === "teacher") {
+        showTeacherView();
+      } else {
+        showStudentView();
+      }
+    }
+
+    function bindEvents() {
+      // Header mode switcher (only shown if not locked to student QR session)
+      $("btnModeTeacher").addEventListener("click", () => switchMode("teacher"));
+      $("btnModeStudent").addEventListener("click", () => switchMode("student"));
+
+      // Sound toggle
+      $("soundToggle").addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        $("soundToggle").textContent = soundEnabled ? "🔊" : "🔇";
+        showToast(soundEnabled ? "Звуки включены" : "Звуки выключены");
+        if (soundEnabled) playTone("correct");
+      });
+
+      // Teacher buttons
+      const openZoom = () => $("qrZoomModal").classList.remove("hidden");
+      $("qrFrame").addEventListener("click", openZoom);
+      $("btnZoomQr").addEventListener("click", openZoom);
+
+      $("btnCopyLink").addEventListener("click", async () => {
+        const url = buildStudentUrl();
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast("📋 Ссылка скопирована!");
+        } catch (_) {
+          prompt("Скопируйте ссылку для учеников:", url);
+        }
+      });
+
+      $("btnTestTab").addEventListener("click", () => {
+        const url = buildStudentUrl();
+        window.open(url, "_blank", "noopener");
+      });
+
+      $("btnNewRoom").addEventListener("click", () => {
+        if (!confirm("Создать новую комнату? Текущий список останется в старом коде комнаты.")) return;
+        roomCode = generateRoomCode();
+        localStorage.setItem("inf5quiz_teacher_room", roomCode);
+        startSync();
+        refreshTeacherQr();
+        renderTeacherDashboard();
+        showToast(`🆕 Новая комната: ${roomCode}`);
+      });
+
+      $("btnExportCsv").addEventListener("click", exportCsv);
+
+      $("btnOpenSettings").addEventListener("click", () => {
+        $("settingBaseUrl").value = customBaseUrl;
+        $("settingFbUrl").value = activeFbUrl;
+        $("settingsModal").classList.remove("hidden");
+      });
+
+      $("btnSaveSettings").addEventListener("click", () => {
+        customBaseUrl = normalizeUrl($("settingBaseUrl").value);
+        activeFbUrl = normalizeUrl($("settingFbUrl").value);
+        saveSettings({ baseUrl: customBaseUrl, fbUrl: activeFbUrl });
+        $("settingsModal").classList.add("hidden");
+        startSync();
+        showTeacherView();
+        showToast("💾 Настройки сохранены!");
+      });
+
+      $("btnClearRoom").addEventListener("click", () => {
+        if (!confirm(`Очистить все результаты комнаты ${roomCode}?`)) return;
+        sync.clearRoom();
+        $("settingsModal").classList.add("hidden");
+        showToast("🗑️ Комната очищена");
+      });
+
+      // Modal close buttons + backdrop click
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => $(btn.getAttribute("data-close")).classList.add("hidden"));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => {
+          if (e.target === bd) bd.classList.add("hidden");
+        });
+      });
+
+      // Student controls
+      $("nicknameInput").addEventListener("input", () => {
+        const val = $("nicknameInput").value;
+        $("nickCharCount").textContent = `${val.length} / 18`;
+        if (val.trim().length >= 2) $("joinError").classList.add("hidden");
+      });
+      $("nicknameInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") startQuiz();
+      });
+      $("btnRandomNick").addEventListener("click", randomNickname);
+      $("btnStartQuiz").addEventListener("click", startQuiz);
+      $("btnNextQuestion").addEventListener("click", nextQuestion);
+
+      $("btnToggleReview").addEventListener("click", () => {
+        const rl = $("reviewList");
+        rl.classList.toggle("hidden");
+        $("btnToggleReview").textContent = rl.classList.contains("hidden")
+          ? "📖 Разбор моих ответов"
+          : "🔼 Скрыть разбор";
+      });
+    }
+
+    // Boot
+    (function init() {
+      $("brandTitle").textContent = QUIZ_CONFIG.title;
+      if (!isQrStudent) {
+        $("modeSwitch").classList.remove("hidden");
+      }
+      bindEvents();
+      startSync();
+      switchMode(currentMode);
+    })();
+  </script>
+</body>
+</html>
