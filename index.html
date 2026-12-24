@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ИнфоКвиз · 5 класс</title>
-  <meta name="description" content="Интерактивный квиз по информатике для учеников 5 класса с QR-кодом и живым рейтингом" />
+  <title>ИнфоКвиз · 5 и 8 класс</title>
+  <meta name="description" content="Интерактивный квиз по информатике для учеников 5 и 8 классов с QR-кодом и живым рейтингом" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -1410,6 +1410,177 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Grade Selector Cards (Student Join) */
+    .grade-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .grade-card {
+      border: 2.5px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 18px;
+      padding: 14px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      color: var(--text);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .grade-card:hover {
+      transform: translateY(-2px);
+      border-color: #a5b4fc;
+    }
+
+    .grade-card:active {
+      transform: scale(0.97);
+    }
+
+    .grade-card.selected {
+      border-color: var(--primary);
+      background: linear-gradient(135deg, #eef2ff, #ecfdf5);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.20), 0 8px 18px rgba(79, 70, 229, 0.14);
+    }
+
+    .grade-card.selected.g8 {
+      border-color: #7c3aed;
+      background: linear-gradient(135deg, #f5f3ff, #eef2ff);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.20), 0 8px 18px rgba(124, 58, 237, 0.14);
+    }
+
+    .grade-card-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .grade-card-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+
+    .grade-card-desc {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    /* Dark Code Box for Python & Algorithm Hints */
+    .code-box {
+      width: 100%;
+      background: #1e293b;
+      color: #f8fafc;
+      font-family: 'Consolas', 'Courier New', ui-monospace, monospace;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 2px solid #334155;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+
+    .code-hl {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .code-kw {
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .code-str {
+      color: #6ee7b7;
+    }
+
+    .code-cm {
+      color: #94a3b8;
+    }
+
+    /* Grade Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 3px 10px rgba(34, 52, 102, 0.06);
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: #a5b4fc;
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(79, 70, 229, 0.26);
+    }
+
+    .filter-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 900;
+      background: rgba(79, 70, 229, 0.11);
+      color: var(--primary-dark);
+    }
+
+    .filter-pill.active .filter-count {
+      background: rgba(255, 255, 255, 0.26);
+      color: #fff;
+    }
+
+    /* Grade Badge in Leaderboards */
+    .grade-badge {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 0.71rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .grade-badge.g5 {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .grade-badge.g8 {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
     /* Responsive */
     @media (max-width: 960px) {
       .teacher-grid {
@@ -1456,6 +1627,12 @@
         display: none;
       }
     }
+
+    @media (max-width: 420px) {
+      .grade-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1466,8 +1643,8 @@
       <div class="brand">
         <div class="brand-icon">💻</div>
         <div>
-          <span id="brandTitle">ИнфоКвиз · 5 класс</span>
-          <span class="brand-sub" id="brandSub">Информатика · 1-й год обучения</span>
+          <span id="brandTitle">ИнфоКвиз · 5 и 8 класс</span>
+          <span class="brand-sub" id="brandSub">Информатика · 5 и 8 класс</span>
         </div>
       </div>
 
@@ -1525,6 +1702,18 @@
 
         <!-- Right Leaderboard Column -->
         <div class="teacher-right">
+          <div class="filter-bar" id="teacherFilterBar">
+            <button class="filter-pill active" type="button" data-teacher-filter="all">
+              🌐 Все классы <span class="filter-count" id="countAll">0</span>
+            </button>
+            <button class="filter-pill" type="button" data-teacher-filter="5">
+              🎒 5 класс <span class="filter-count" id="countG5">0</span>
+            </button>
+            <button class="filter-pill" type="button" data-teacher-filter="8">
+              🐍 8 класс <span class="filter-count" id="countG8">0</span>
+            </button>
+          </div>
+
           <div class="kpi-row">
             <div class="kpi-card">
               <div class="kpi-icon indigo">👥</div>
@@ -1576,14 +1765,28 @@
       <div id="studentJoinCard" class="card">
         <div class="join-hero">
           <span class="qr-badge">Комната: <span id="studentRoomBadge">K5-0000</span></span>
-          <h1>Привет, знаток ПК! 🚀</h1>
-          <p>15 интересных вопросов о компьютере, клавиатуре, тексте и безопасности</p>
+          <h1>Выбери класс и поехали! 🚀</h1>
+          <p>15 интересных вопросов по информатике для 5 и 8 классов</p>
         </div>
 
-        <label class="field-label">1. Выбери свой аватар</label>
+        <label class="field-label">1. Выбери свой класс</label>
+        <div class="grade-grid" id="gradeGrid">
+          <button type="button" class="grade-card g5" data-grade="5">
+            <span class="grade-card-icon">🎒</span>
+            <span class="grade-card-title">5 класс</span>
+            <span class="grade-card-desc">Компьютер, клавиатура, текст и безопасность</span>
+          </button>
+          <button type="button" class="grade-card g8" data-grade="8">
+            <span class="grade-card-icon">🐍</span>
+            <span class="grade-card-title">8 класс</span>
+            <span class="grade-card-desc">Алгоритмы, ветвления, циклы и базовый Python</span>
+          </button>
+        </div>
+
+        <label class="field-label">2. Выбери свой аватар</label>
         <div class="avatar-grid" id="avatarGrid"></div>
 
-        <label class="field-label" for="nicknameInput">2. Придумай никнейм</label>
+        <label class="field-label" for="nicknameInput">3. Придумай никнейм</label>
         <div class="nick-row">
           <input
             type="text"
@@ -1665,9 +1868,12 @@
         </div>
 
         <div class="card" style="margin-bottom:16px;">
-          <h2 class="section-title">
+          <h2 class="section-title" style="flex-wrap:wrap;">
             <span>🏅 Общий рейтинг комнаты</span>
-            <span style="font-size:0.8rem;color:var(--text-muted);font-weight:800;">Обновляется вживую</span>
+            <div class="filter-bar" id="studentFilterBar">
+              <button class="filter-pill active" type="button" id="btnStudentFilterMy" data-student-filter="my">Мой класс</button>
+              <button class="filter-pill" type="button" id="btnStudentFilterAll" data-student-filter="all">Все классы</button>
+            </div>
           </h2>
           <div id="studentLeaderboardWrap"></div>
         </div>
@@ -1743,8 +1949,7 @@
     const DEFAULT_FIREBASE_URL = "";
 
     const QUIZ_CONFIG = {
-      title: "ИнфоКвиз · 5 класс",
-      secondsPerQuestion: 30,
+      title: "ИнфоКвиз · 5 и 8 класс",
       topicPrefix: "inf5quiz_v1"
     };
 
@@ -1760,178 +1965,355 @@
     ];
 
     // =========================================================================
-    //  15 ВОПРОСОВ ПО ИНФОРМАТИКЕ ДЛЯ 5 КЛАССА (1-Й ГОД ОБУЧЕНИЯ)
+    //  ВОПРОСЫ ПО КЛАССАМ (5 класс и 8 класс)
     //  correct: индекс правильного ответа (0..3)
     // =========================================================================
-    const QUESTIONS = [
-      // --- Компьютер (4) ---
-      {
-        category: "🖥️ Компьютер",
-        text: "Какое устройство называют «мозгом» компьютера, потому что оно выполняет все команды и вычисления?",
-        visual: '<span class="visual-chip">🧠 «Мозг» внутри системного блока</span>',
-        options: ["Монитор", "Процессор", "Принтер", "Мышка"],
-        correct: 1,
-        explanation: "Процессор (CPU) — главный чип компьютера: он обрабатывает все данные и выполняет программы."
-      },
-      {
-        category: "🖥️ Компьютер",
-        text: "Какое устройство служит для ВВОДА текста и команд в компьютер?",
-        visual: '<span class="visual-chip">➡️ Ввод</span><span class="visual-chip">🖨️ Вывод</span><span class="visual-chip">🔊 Звук</span>',
-        options: ["Колонки", "Монитор", "Клавиатура", "Принтер"],
-        correct: 2,
-        explanation: "Клавиатура — устройство ввода: с её помощью мы вводим буквы, цифры и команды. Монитор, колонки и принтер — устройства вывода."
-      },
-      {
-        category: "🖥️ Компьютер",
-        text: "Как называется главный экран компьютера со значками, папками и панелью задач, который появляется после включения?",
-        visual: '<span class="visual-chip">🖥️ Главный экран</span><span class="visual-chip">📁 Папки и значки</span>',
-        options: ["Рабочий стол", "Блокнот", "Корзина", "Браузер"],
-        correct: 0,
-        explanation: "Как и на обычном школьном столе, на Рабочем столе компьютера лежат нужные файлы, папки и ярлыки программ."
-      },
-      {
-        category: "🖥️ Компьютер",
-        text: "Что происходит, если ты случайно удалил(а) нужный файл на компьютере обычным способом?",
-        visual: '<span class="visual-chip">📄 Файл</span><span class="plus-sign">→</span><span class="visual-chip">🗑️ Куда он попадает?</span>',
-        options: [
-          "Он навсегда исчезает через 1 секунду",
-          "Отправляется в Корзину, откуда его можно вернуть",
-          "Автоматически печатается на принтере",
-          "Отправляется по почте учителю"
-        ],
-        correct: 1,
-        explanation: "Обычно удалённый файл попадает в Корзину. Пока Корзину не очистили, файл легко восстановить!"
+    const GRADES = {
+      "5": {
+        id: "5",
+        label: "5 класс",
+        shortLabel: "5 кл.",
+        icon: "🎒",
+        subtitle: "Компьютер, клавиатура, текст и безопасность",
+        secondsPerQuestion: 30,
+        questions: [
+          // --- Компьютер (4) ---
+          {
+            category: "🖥️ Компьютер",
+            text: "Какое устройство называют «мозгом» компьютера, потому что оно выполняет все команды и вычисления?",
+            visual: '<span class="visual-chip">🧠 «Мозг» внутри системного блока</span>',
+            options: ["Монитор", "Процессор", "Принтер", "Мышка"],
+            correct: 1,
+            explanation: "Процессор (CPU) — главный чип компьютера: он обрабатывает все данные и выполняет программы."
+          },
+          {
+            category: "🖥️ Компьютер",
+            text: "Какое устройство служит для ВВОДА текста и команд в компьютер?",
+            visual: '<span class="visual-chip">➡️ Ввод</span><span class="visual-chip">🖨️ Вывод</span><span class="visual-chip">🔊 Звук</span>',
+            options: ["Колонки", "Монитор", "Клавиатура", "Принтер"],
+            correct: 2,
+            explanation: "Клавиатура — устройство ввода: с её помощью мы вводим буквы, цифры и команды. Монитор, колонки и принтер — устройства вывода."
+          },
+          {
+            category: "🖥️ Компьютер",
+            text: "Как называется главный экран компьютера со значками, папками и панелью задач, который появляется после включения?",
+            visual: '<span class="visual-chip">🖥️ Главный экран</span><span class="visual-chip">📁 Папки и значки</span>',
+            options: ["Рабочий стол", "Блокнот", "Корзина", "Браузер"],
+            correct: 0,
+            explanation: "Как и на обычном школьном столе, на Рабочем столе компьютера лежат нужные файлы, папки и ярлыки программ."
+          },
+          {
+            category: "🖥️ Компьютер",
+            text: "Что происходит, если ты случайно удалил(а) нужный файл на компьютере обычным способом?",
+            visual: '<span class="visual-chip">📄 Файл</span><span class="plus-sign">→</span><span class="visual-chip">🗑️ Куда он попадает?</span>',
+            options: [
+              "Он навсегда исчезает через 1 секунду",
+              "Отправляется в Корзину, откуда его можно вернуть",
+              "Автоматически печатается на принтере",
+              "Отправляется по почте учителю"
+            ],
+            correct: 1,
+            explanation: "Обычно удалённый файл попадает в Корзину. Пока Корзину не очистили, файл легко восстановить!"
+          },
+
+          // --- Клавиатура (4) ---
+          {
+            category: "⌨️ Клавиатура",
+            text: "На каких двух клавишах есть маленькие выпуклые засечки, чтобы пальцы в клавиатурном тренажёре сами находили старт?",
+            visual: '<span class="keycap">А<span class="sub">F</span><span class="bump"></span></span><span class="plus-sign">и</span><span class="keycap">О<span class="sub">J</span><span class="bump"></span></span>',
+            options: ["Й и Ъ", "А и О (F и J)", "Я и Ю", "Ф и Э"],
+            correct: 1,
+            explanation: "Указательные пальцы ставят на «А» и «О» (в английской раскладке F и J) — выпуклые полоски помогают печатать не глядя!"
+          },
+          {
+            category: "⌨️ Клавиатура",
+            text: "Какую клавишу нужно удерживать, чтобы напечатать ОДНУ заглавную (большую) букву в начале предложения?",
+            visual: '<span class="keycap">⇧ Shift</span><span class="plus-sign">+</span><span class="keycap">п</span><span class="plus-sign">=</span><span class="visual-chip">П</span>',
+            options: ["Enter", "Shift", "Backspace", "Esc"],
+            correct: 1,
+            explanation: "Shift удобно удерживать, когда нужна одна заглавная буква или символ в верхнем ряду цифр (например, «!» или «?»)."
+          },
+          {
+            category: "⌨️ Клавиатура",
+            text: "Какая клавиша удаляет один лишний символ СЛЕВА от текстового курсора?",
+            visual: '<span class="cursor-demo">Компьютр<span class="cursor-bar"></span></span><span class="plus-sign">← удалить</span>',
+            options: ["Пробел (Space)", "Tab", "Backspace (←)", "Shift"],
+            correct: 2,
+            explanation: "Клавиша Backspace со стрелкой влево «съедает» символ прямо перед курсором — очень помогает исправлять опечатки!"
+          },
+          {
+            category: "⌨️ Клавиатура",
+            text: "Для чего нужна самая длинная клавиша внизу клавиатуры — Пробел?",
+            visual: '<span class="keycap wide">Пробел · Space</span>',
+            options: [
+              "Чтобы выключать компьютер",
+              "Чтобы отделять слова друг от друга",
+              "Чтобы удалять весь текст",
+              "Чтобы делать буквы цветными"
+            ],
+            correct: 1,
+            explanation: "Пробел ставит пустое место между словами. Кстати, по правилам печати между словами ставят ровно один пробел!"
+          },
+
+          // --- Текстовый редактор (4) ---
+          {
+            category: "📝 Текстовый редактор",
+            text: "Какую клавишу нажимают в текстовом редакторе, чтобы перейти на новую строку (начать новый абзац)?",
+            visual: '<span class="keycap">Enter ↵</span>',
+            options: ["Enter", "Shift", "Esc", "Пробел"],
+            correct: 0,
+            explanation: "Enter подтверждает ввод и переносит текстовый курсор на начало нового абзаца."
+          },
+          {
+            category: "📝 Текстовый редактор",
+            text: "Что нужно сделать ПЕРЕД тем, как изменить размер или цвет уже написанного слова?",
+            visual: '<span class="visual-chip">Я люблю <span class="hl-word">информатику</span>!</span>',
+            options: [
+              "Перезагрузить компьютер",
+              "Выделить это слово мышкой или клавиатурой",
+              "Удалить слово и закрыть программу",
+              "Трижды нажать на монитор пальцем"
+            ],
+            correct: 1,
+            explanation: "Программа должна знать, какой кусок текста менять — поэтому сначала слово или строку выделяют, а затем настраивают шрифт."
+          },
+          {
+            category: "📝 Текстовый редактор",
+            text: "Какая кнопка на панели инструментов делает выделенный текст ЖИРНЫМ?",
+            visual: '<div class="toolbar-demo"><span class="tb-btn bold">Ж</span><span class="tb-btn italic">К</span><span class="tb-btn under">Ч</span></div>',
+            options: [
+              "Кнопка с буквой Ж (или B)",
+              "Кнопка с буквой К (или I)",
+              "Кнопка с буквой Ч (или U)",
+              "Кнопка со значком принтера"
+            ],
+            correct: 0,
+            explanation: "«Ж» (B — Bold) делает текст жирным, «К» (I — Italic) — курсивным (наклонным), а «Ч» (U — Underline) — подчёркнутым."
+          },
+          {
+            category: "📝 Текстовый редактор",
+            text: "Какое сочетание клавиш помогает сначала СКОПИРОВАТЬ, а потом ВСТАВИТЬ выделенный текст?",
+            visual: '<span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">C</span><span class="plus-sign">→</span><span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">V</span>',
+            options: [
+              "Ctrl + S, а затем Ctrl + P",
+              "Ctrl + C, а затем Ctrl + V",
+              "Shift + Enter, а затем Esc",
+              "Alt + F4, а затем Пробел"
+            ],
+            correct: 1,
+            explanation: "Ctrl + C копирует выделенное в память (буфер обмена), а Ctrl + V вставляет копию в нужное место!"
+          },
+
+          // --- Документы и безопасность (3) ---
+          {
+            category: "🛡️ Документы и безопасность",
+            text: "Ой! Ты случайно удалил(а) целый абзац текста. Как его быстрее всего вернуть обратно?",
+            visual: '<span class="visual-chip">↩ Отменить</span><span class="plus-sign">или</span><span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">Z</span>',
+            options: [
+              "Нажать кнопку «Отменить» (стрелка назад ↩ / Ctrl + Z)",
+              "Закрыть документ и не сохранять",
+              "Посильнее потрясти мышку",
+              "Выключить экран монитора"
+            ],
+            correct: 0,
+            explanation: "Команда «Отменить» (Ctrl + Z) — настоящая машина времени в редакторе: она возвращает последнее действие назад."
+          },
+          {
+            category: "🛡️ Документы и безопасность",
+            text: "Ты дописал(а) интересный рассказ в текстовом документе. Что обязательно сделать, чтобы работа не пропала?",
+            visual: '<span class="visual-chip">💾 Сохранить</span><span class="plus-sign">→</span><span class="visual-chip">📁 Моя папка</span>',
+            options: [
+              "Просто нажать кнопку питания компьютера",
+              "Сохранить документ в папку под понятным именем",
+              "Выделить текст и нажать Backspace",
+              "Оставить его открытым до следующего урока"
+            ],
+            correct: 1,
+            explanation: "Всегда сохраняй файл (например, «Рассказ_Анна.docx») в свою папку — тогда он точно дождётся следующего урока!"
+          },
+          {
+            category: "🛡️ Документы и безопасность",
+            text: "Незнакомец в онлайн-чате пишет, что ты выиграл(а) приз, и просит прислать пароль и домашний адрес. Как поступить?",
+            visual: '<span class="visual-chip">🛡️ Правило безопасности в интернете</span>',
+            options: [
+              "Быстро отправить адрес, пока приз не отдали другому",
+              "Отправить только пароль, а адрес не говорить",
+              "Ничего не сообщать, закрыть чат и рассказать родителям или учителю",
+              "Переслать сообщение всем друзьям"
+            ],
+            correct: 2,
+            explanation: "Молодец! Пароли, адреса, номера телефонов и фото документов нельзя сообщать незнакомцам. Всегда советуйся со взрослыми."
+          }
+        ]
       },
 
-      // --- Клавиатура (4) ---
-      {
-        category: "⌨️ Клавиатура",
-        text: "На каких двух клавишах есть маленькие выпуклые засечки, чтобы пальцы в клавиатурном тренажёре сами находили старт?",
-        visual: '<span class="keycap">А<span class="sub">F</span><span class="bump"></span></span><span class="plus-sign">и</span><span class="keycap">О<span class="sub">J</span><span class="bump"></span></span>',
-        options: ["Й и Ъ", "А и О (F и J)", "Я и Ю", "Ф и Э"],
-        correct: 1,
-        explanation: "Указательные пальцы ставят на «А» и «О» (в английской раскладке F и J) — выпуклые полоски помогают печатать не глядя!"
-      },
-      {
-        category: "⌨️ Клавиатура",
-        text: "Какую клавишу нужно удерживать, чтобы напечатать ОДНУ заглавную (большую) букву в начале предложения?",
-        visual: '<span class="keycap">⇧ Shift</span><span class="plus-sign">+</span><span class="keycap">п</span><span class="plus-sign">=</span><span class="visual-chip">П</span>',
-        options: ["Enter", "Shift", "Backspace", "Esc"],
-        correct: 1,
-        explanation: "Shift удобно удерживать, когда нужна одна заглавная буква или символ в верхнем ряду цифр (например, «!» или «?»)."
-      },
-      {
-        category: "⌨️ Клавиатура",
-        text: "Какая клавиша удаляет один лишний символ СЛЕВА от текстового курсора?",
-        visual: '<span class="cursor-demo">Компьютр<span class="cursor-bar"></span></span><span class="plus-sign">← удалить</span>',
-        options: ["Пробел (Space)", "Tab", "Backspace (←)", "Shift"],
-        correct: 2,
-        explanation: "Клавиша Backspace со стрелкой влево «съедает» символ прямо перед курсором — очень помогает исправлять опечатки!"
-      },
-      {
-        category: "⌨️ Клавиатура",
-        text: "Для чего нужна самая длинная клавиша внизу клавиатуры — Пробел?",
-        visual: '<span class="keycap wide">Пробел · Space</span>',
-        options: [
-          "Чтобы выключать компьютер",
-          "Чтобы отделять слова друг от друга",
-          "Чтобы удалять весь текст",
-          "Чтобы делать буквы цветными"
-        ],
-        correct: 1,
-        explanation: "Пробел ставит пустое место между словами. Кстати, по правилам печати между словами ставят ровно один пробел!"
-      },
+      "8": {
+        id: "8",
+        label: "8 класс",
+        shortLabel: "8 кл.",
+        icon: "🐍",
+        subtitle: "Алгоритмы, ветвления, циклы и базовый Python",
+        secondsPerQuestion: 35,
+        questions: [
+          // --- Алгоритмы и блок-схемы (4) ---
+          {
+            category: "🧩 Алгоритмы",
+            text: "Как называется алгоритм, в котором все команды выполняются строго одна за другой, без проверок условий и повторений?",
+            visual: '<div class="code-box">Шаг 1 <span class="code-hl">→</span> Шаг 2 <span class="code-hl">→</span> Шаг 3</div>',
+            options: ["Линейный", "Циклический", "Разветвляющийся", "Бесконечный"],
+            correct: 0,
+            explanation: "Линейный алгоритм — самая простая структура: шаги идут подряд сверху вниз без ветвлений и циклов."
+          },
+          {
+            category: "🧩 Алгоритмы",
+            text: "Какая фигура используется в блок-схеме для проверки условия (ветвления)?",
+            visual: '<span class="visual-chip">▭ Прямоугольник</span><span class="visual-chip">◇ Ромб</span><span class="visual-chip">⬭ Овал</span>',
+            options: ["Овал", "Прямоугольник", "Ромб", "Круг"],
+            correct: 2,
+            explanation: "Ромб обозначает решение (условие): из него выходят две стрелки — «Да» (True) и «Нет» (False)."
+          },
+          {
+            category: "🧩 Алгоритмы",
+            text: "Какая алгоритмическая конструкция позволяет многократно повторять одну или несколько команд?",
+            visual: '<div class="code-box"><span class="code-kw">Повторить</span> <span class="code-hl">10</span> раз:\n    шаг_вперёд()</div>',
+            options: ["Присваивание", "Ввод данных", "Линейный шаг", "Цикл"],
+            correct: 3,
+            explanation: "Цикл избавляет программиста от копирования одинаковых команд и позволяет повторять действия сколько угодно раз."
+          },
+          {
+            category: "🔀 Ветвления",
+            text: "Что происходит в программе, если условие после if оказалось ложным (False)?",
+            visual: '<div class="code-box"><span class="code-kw">if</span> x &gt; 0:\n    print(<span class="code-str">"Плюс"</span>)\n<span class="code-kw">else</span>:\n    print(<span class="code-str">"Не плюс"</span>)</div>',
+            options: [
+              "Программа завершается с ошибкой",
+              "Выполняется ветка else (или программа идёт дальше после if)",
+              "Условие проверяется бесконечно",
+              "Все команды в файле удаляются"
+            ],
+            correct: 1,
+            explanation: "Когда условие ложно, тело if пропускается и выполняется блок else (а если else нет — программа переходит к следующей строке после if)."
+          },
 
-      // --- Текстовый редактор (4) ---
-      {
-        category: "📝 Текстовый редактор",
-        text: "Какую клавишу нажимают в текстовом редакторе, чтобы перейти на новую строку (начать новый абзац)?",
-        visual: '<span class="keycap">Enter ↵</span>',
-        options: ["Enter", "Shift", "Esc", "Пробел"],
-        correct: 0,
-        explanation: "Enter подтверждает ввод и переносит текстовый курсор на начало нового абзаца."
-      },
-      {
-        category: "📝 Текстовый редактор",
-        text: "Что нужно сделать ПЕРЕД тем, как изменить размер или цвет уже написанного слова?",
-        visual: '<span class="visual-chip">Я люблю <span class="hl-word">информатику</span>!</span>',
-        options: [
-          "Перезагрузить компьютер",
-          "Выделить это слово мышкой или клавиатурой",
-          "Удалить слово и закрыть программу",
-          "Трижды нажать на монитор пальцем"
-        ],
-        correct: 1,
-        explanation: "Программа должна знать, какой кусок текста менять — поэтому сначала слово или строку выделяют, а затем настраивают шрифт."
-      },
-      {
-        category: "📝 Текстовый редактор",
-        text: "Какая кнопка на панели инструментов делает выделенный текст ЖИРНЫМ?",
-        visual: '<div class="toolbar-demo"><span class="tb-btn bold">Ж</span><span class="tb-btn italic">К</span><span class="tb-btn under">Ч</span></div>',
-        options: [
-          "Кнопка с буквой Ж (или B)",
-          "Кнопка с буквой К (или I)",
-          "Кнопка с буквой Ч (или U)",
-          "Кнопка со значком принтера"
-        ],
-        correct: 0,
-        explanation: "«Ж» (B — Bold) делает текст жирным, «К» (I — Italic) — курсивным (наклонным), а «Ч» (U — Underline) — подчёркнутым."
-      },
-      {
-        category: "📝 Текстовый редактор",
-        text: "Какое сочетание клавиш помогает сначала СКОПИРОВАТЬ, а потом ВСТАВИТЬ выделенный текст?",
-        visual: '<span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">C</span><span class="plus-sign">→</span><span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">V</span>',
-        options: [
-          "Ctrl + S, а затем Ctrl + P",
-          "Ctrl + C, а затем Ctrl + V",
-          "Shift + Enter, а затем Esc",
-          "Alt + F4, а затем Пробел"
-        ],
-        correct: 1,
-        explanation: "Ctrl + C копирует выделенное в память (буфер обмена), а Ctrl + V вставляет копию в нужное место!"
-      },
+          // --- Основы Python: ввод, вывод, операции (5) ---
+          {
+            category: "🐍 Основы Python",
+            text: "Что выведет эта программа на экран?",
+            visual: '<div class="code-box">a = <span class="code-hl">5</span>\nb = <span class="code-hl">3</span>\n<span class="code-kw">print</span>(a + b * 2)</div>',
+            options: ["16", "13", "11", "10"],
+            correct: 2,
+            explanation: "Как и в математике, умножение выполняется раньше сложения: сначала 3 * 2 = 6, затем 5 + 6 = 11."
+          },
+          {
+            category: "🐍 Основы Python",
+            text: "Какая функция в Python считывает текст, введённый пользователем с клавиатуры?",
+            visual: '<div class="code-box">name = <span class="code-hl">???</span>(<span class="code-str">"Как тебя зовут? "</span>)\n<span class="code-kw">print</span>(name)</div>',
+            options: ["input()", "print()", "read()", "scan()"],
+            correct: 0,
+            explanation: "input() останавливает программу, ждёт ввод с клавиатуры и возвращает введённые данные в виде строки."
+          },
+          {
+            category: "🐍 Основы Python",
+            text: "Зачем в Python часто пишут n = int(input()) вместо простого n = input()?",
+            visual: '<div class="code-box">n = <span class="code-hl">int</span>(<span class="code-kw">input</span>())\n<span class="code-kw">print</span>(n + 1)</div>',
+            options: [
+              "Чтобы текст выводился быстрее",
+              "Чтобы очистить экран перед вводом",
+              "Чтобы разрешить ввод только русских букв",
+              "Чтобы превратить введённую строку \"7\" в целое число 7"
+            ],
+            correct: 3,
+            explanation: "input() всегда возвращает строку (текст). Функция int() преобразует её в целое число, чтобы с ним можно было считать."
+          },
+          {
+            category: "🐍 Основы Python",
+            text: "Что выведет эта команда? (Вспомни: // — деление нацело, % — остаток)",
+            visual: '<div class="code-box"><span class="code-kw">print</span>(17 <span class="code-hl">//</span> 5, 17 <span class="code-hl">%</span> 5)</div>',
+            options: ["3.4 и 0", "3 и 2", "2 и 3", "4 и 3"],
+            correct: 1,
+            explanation: "17 = 5 * 3 + 2. Поэтому целая часть (17 // 5) равна 3, а остаток от деления (17 % 5) равен 2."
+          },
+          {
+            category: "🔀 Ветвления",
+            text: "Какой оператор в Python проверяет РАВЕНСТВО двух значений внутри условия if?",
+            visual: '<div class="code-box"><span class="code-kw">if</span> score <span class="code-hl">???</span> 100:\n    <span class="code-kw">print</span>(<span class="code-str">"Максимум!"</span>)</div>',
+            options: ["=", "!=", "==", ":="],
+            correct: 2,
+            explanation: "Одинарное = присваивает значение переменной, а двойное == сравнивает значения на равенство."
+          },
 
-      // --- Документы и безопасность (3) ---
-      {
-        category: "🛡️ Документы и безопасность",
-        text: "Ой! Ты случайно удалил(а) целый абзац текста. Как его быстрее всего вернуть обратно?",
-        visual: '<span class="visual-chip">↩ Отменить</span><span class="plus-sign">или</span><span class="keycap">Ctrl</span><span class="plus-sign">+</span><span class="keycap">Z</span>',
-        options: [
-          "Нажать кнопку «Отменить» (стрелка назад ↩ / Ctrl + Z)",
-          "Закрыть документ и не сохранять",
-          "Посильнее потрясти мышку",
-          "Выключить экран монитора"
-        ],
-        correct: 0,
-        explanation: "Команда «Отменить» (Ctrl + Z) — настоящая машина времени в редакторе: она возвращает последнее действие назад."
-      },
-      {
-        category: "🛡️ Документы и безопасность",
-        text: "Ты дописал(а) интересный рассказ в текстовом документе. Что обязательно сделать, чтобы работа не пропала?",
-        visual: '<span class="visual-chip">💾 Сохранить</span><span class="plus-sign">→</span><span class="visual-chip">📁 Моя папка</span>',
-        options: [
-          "Просто нажать кнопку питания компьютера",
-          "Сохранить документ в папку под понятным именем",
-          "Выделить текст и нажать Backspace",
-          "Оставить его открытым до следующего урока"
-        ],
-        correct: 1,
-        explanation: "Всегда сохраняй файл (например, «Рассказ_Анна.docx») в свою папку — тогда он точно дождётся следующего урока!"
-      },
-      {
-        category: "🛡️ Документы и безопасность",
-        text: "Незнакомец в онлайн-чате пишет, что ты выиграл(а) приз, и просит прислать пароль и домашний адрес. Как поступить?",
-        visual: '<span class="visual-chip">🛡️ Правило безопасности в интернете</span>',
-        options: [
-          "Быстро отправить адрес, пока приз не отдали другому",
-          "Отправить только пароль, а адрес не говорить",
-          "Ничего не сообщать, закрыть чат и рассказать родителям или учителю",
-          "Переслать сообщение всем друзьям"
-        ],
-        correct: 2,
-        explanation: "Молодец! Пароли, адреса, номера телефонов и фото документов нельзя сообщать незнакомцам. Всегда советуйся со взрослыми."
+          // --- Условия if / elif / else и синтаксис (3) ---
+          {
+            category: "🔀 Ветвления",
+            text: "Что выведет эта программа на экран?",
+            visual: '<div class="code-box">x = <span class="code-hl">12</span>\n<span class="code-kw">if</span> x % 2 == 0:\n    <span class="code-kw">print</span>(<span class="code-str">"Чётное"</span>)\n<span class="code-kw">else</span>:\n    <span class="code-kw">print</span>(<span class="code-str">"Нечётное"</span>)</div>',
+            options: ["Чётное", "Нечётное", "0", "Ошибку"],
+            correct: 0,
+            explanation: "12 делится на 2 без остатка (12 % 2 == 0), значит условие истинно и выведется «Чётное»."
+          },
+          {
+            category: "🔀 Ветвления",
+            text: "Зачем в конструкции if … else нужна ветка elif?",
+            visual: '<div class="code-box"><span class="code-kw">if</span> t &gt; 25:\n    <span class="code-kw">print</span>(<span class="code-str">"Жарко"</span>)\n<span class="code-hl">elif</span> t &gt; 10:\n    <span class="code-kw">print</span>(<span class="code-str">"Тепло"</span>)\n<span class="code-kw">else</span>:\n    <span class="code-kw">print</span>(<span class="code-str">"Прохладно"</span>)</div>',
+            options: [
+              "Чтобы повторять блок if 10 раз",
+              "Чтобы завершить программу",
+              "Чтобы объявить новую переменную",
+              "Чтобы проверить дополнительное условие, если предыдущее оказалось ложным"
+            ],
+            correct: 3,
+            explanation: "elif (сокращение от else if) позволяет аккуратно выстроить цепочку из нескольких проверок подряд."
+          },
+          {
+            category: "🐍 Основы Python",
+            text: "Какую роль играют отступы (обычно 4 пробела) в коде на Python?",
+            visual: '<div class="code-box"><span class="code-kw">if</span> a &gt; 0:\n<span class="code-hl">····</span><span class="code-kw">print</span>(<span class="code-str">"Да"</span>)\n<span class="code-kw">print</span>(<span class="code-str">"Всегда"</span>)</div>',
+            options: [
+              "Они нужны только для красоты и не влияют на работу",
+              "Определяют, какие команды относятся к блоку if или цикла",
+              "Ускоряют выполнение программы в 4 раза",
+              "Автоматически превращают строку в комментарий"
+            ],
+            correct: 1,
+            explanation: "В Python отступы — часть синтаксиса! Именно по ним интерпретатор понимает границы тела if, else, elif, for и while."
+          },
+
+          // --- Циклы for и while (3) ---
+          {
+            category: "🔁 Циклы",
+            text: "Сколько раз эта программа выведет слово «Привет»?",
+            visual: '<div class="code-box"><span class="code-kw">for</span> i <span class="code-kw">in</span> <span class="code-hl">range(5)</span>:\n    <span class="code-kw">print</span>(<span class="code-str">"Привет"</span>)</div>',
+            options: ["4 раза", "6 раз", "5 раз", "Бесконечно"],
+            correct: 2,
+            explanation: "range(5) даёт ровно 5 значений: 0, 1, 2, 3, 4 — поэтому тело цикла выполнится 5 раз."
+          },
+          {
+            category: "🔁 Циклы",
+            text: "Чему будет равно значение переменной s после выполнения этого кода?",
+            visual: '<div class="code-box">s = 0\n<span class="code-kw">for</span> i <span class="code-kw">in</span> <span class="code-hl">range(1, 5)</span>:\n    s = s + i\n<span class="code-kw">print</span>(s)</div>',
+            options: ["10", "15", "4", "9"],
+            correct: 0,
+            explanation: "range(1, 5) перебирает числа 1, 2, 3, 4 (правая граница 5 не входит). Их сумма: 1 + 2 + 3 + 4 = 10."
+          },
+          {
+            category: "🔁 Циклы",
+            text: "Как избежать бесконечного цикла while?",
+            visual: '<div class="code-box">k = 1\n<span class="code-kw">while</span> k &lt;= 5:\n    <span class="code-kw">print</span>(k)\n    <span class="code-hl">k = k + 1</span>  <span class="code-cm"># важно!</span></div>',
+            options: [
+              "Никогда не использовать print() внутри while",
+              "Всегда писать while True:",
+              "Ставить два двоеточия вместо одного",
+              "Переменная в условии должна изменяться внутри цикла, чтобы условие стало ложным"
+            ],
+            correct: 3,
+            explanation: "Если не менять переменную k, условие k <= 5 всегда останется истинным и цикл никогда не остановится."
+          }
+        ]
       }
-    ];
+    };
+
+    function getGradeConfig(grade) {
+      return String(grade) === "8" ? GRADES["8"] : GRADES["5"];
+    }
 
     // =========================================================================
     //  УТИЛИТЫ
@@ -1997,6 +2379,20 @@
           if (bFin !== aFin) return bFin - aFin;
           return (Number(a.totalTimeMs) || 0) - (Number(b.totalTimeMs) || 0);
         });
+    }
+
+    function getFilteredPlayers(playersObj, filter) {
+      const list = getRankList(playersObj);
+      if (!filter || filter === "all") return list;
+      return list.filter((p) => String(p.grade || "5") === String(filter));
+    }
+
+    function updateBrandSubtitle() {
+      if (currentMode === "student" && (studentState.grade === "5" || studentState.grade === "8")) {
+        $("brandSub").textContent = `Информатика · ${getGradeConfig(studentState.grade).label}`;
+      } else {
+        $("brandSub").textContent = "Информатика · 5 и 8 класс";
+      }
     }
 
     // =========================================================================
@@ -2409,6 +2805,8 @@
     const paramRoom = sanitizeRoomCode(params.get("room"));
     const paramFb = normalizeUrl(params.get("fb"));
     const paramMode = (params.get("mode") || "").toLowerCase();
+    const paramGradeRaw = String(params.get("grade") || "").trim();
+    const paramGrade = (paramGradeRaw === "5" || paramGradeRaw === "8") ? paramGradeRaw : "";
 
     const isQrStudent = Boolean(paramRoom) && paramMode !== "teacher";
 
@@ -2439,10 +2837,13 @@
 
     let sync = null;
     let currentPlayers = {};
+    let teacherGradeFilter = "all"; // "all" | "5" | "8"
+    let studentLbFilter = "my";     // "my" | "all"
 
     // Student session state
     let studentState = {
       id: "",
+      grade: "",
       nickname: "",
       avatar: AVATARS[0],
       status: "idle", // idle | playing | finished
@@ -2452,6 +2853,7 @@
       totalTimeMs: 0,
       answers: [] // { qIndex, selected, correct, isRight, timeMs }
     };
+    let selectedGrade = paramGrade;
     let selectedAvatar = AVATARS[0];
     let questionStartTime = 0;
     let questionTimer = null;
@@ -2541,8 +2943,11 @@
         const rank = idx + 1;
         const rankClass = rank <= 3 ? `rank-${rank}` : "";
         const meClass = highlightId && p.id === highlightId ? "is-me" : "";
-        const answered = Math.min(QUESTIONS.length, Math.max(0, Number(p.answered) || 0));
-        const pct = Math.round((answered / QUESTIONS.length) * 100);
+        const gKey = String(p.grade) === "8" ? "8" : "5";
+        const gCfg = getGradeConfig(gKey);
+        const total = Math.max(1, Number(p.total) || gCfg.questions.length);
+        const answered = Math.min(total, Math.max(0, Number(p.answered) || 0));
+        const pct = Math.round((answered / total) * 100);
         const correct = Math.max(0, Number(p.correct) || 0);
         const isFin = p.status === "finished";
         const rankDisp = rank <= 3 ? medals[idx] : rank;
@@ -2557,20 +2962,20 @@
               <div class="lb-player">
                 <span class="lb-player-avatar">${safeAvatar}</span>
                 <span>
-                  ${safeNick}
+                  ${safeNick}<span class="grade-badge g${gKey}">${gCfg.shortLabel}</span>
                   ${meClass ? '<span class="me-tag">Это ты!</span>' : ""}
                 </span>
               </div>
             </td>
             <td style="font-weight:900;color:var(--primary-dark);white-space:nowrap;">
-              ${correct} / ${QUESTIONS.length}
+              ${correct} / ${total}
             </td>
             <td>
               <div class="progress-mini">
                 <div class="progress-mini-bar">
                   <div class="progress-mini-fill" style="width:${pct}%"></div>
                 </div>
-                <span style="font-size:0.8rem;color:var(--text-muted);">${answered}/${QUESTIONS.length}</span>
+                <span style="font-size:0.8rem;color:var(--text-muted);">${answered}/${total}</span>
               </div>
             </td>
             <td style="white-space:nowrap;color:var(--text-muted);font-size:0.88rem;">
@@ -2611,22 +3016,30 @@
     }
 
     function renderTeacherDashboard() {
-      const list = getRankList(currentPlayers);
+      const allList = getRankList(currentPlayers);
+      const g5Count = allList.filter((p) => String(p.grade || "5") === "5").length;
+      const g8Count = allList.filter((p) => String(p.grade) === "8").length;
+      $("countAll").textContent = allList.length;
+      $("countG5").textContent = g5Count;
+      $("countG8").textContent = g8Count;
+      document.querySelectorAll("[data-teacher-filter]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-teacher-filter") === teacherGradeFilter);
+      });
+
+      const list = getFilteredPlayers(currentPlayers, teacherGradeFilter);
       const finishedList = list.filter((p) => p.status === "finished");
       $("kpiJoined").textContent = list.length;
       $("kpiFinished").textContent = finishedList.length;
 
-      if (finishedList.length > 0) {
-        const avg = finishedList.reduce((sum, p) => sum + (Number(p.correct) || 0), 0) / finishedList.length;
-        $("kpiAvg").textContent = `${avg.toFixed(1)} / ${QUESTIONS.length}`;
-      } else if (list.length > 0) {
-        const avg = list.reduce((sum, p) => sum + (Number(p.correct) || 0), 0) / list.length;
-        $("kpiAvg").textContent = `${avg.toFixed(1)} / ${QUESTIONS.length}`;
+      const avgSource = finishedList.length > 0 ? finishedList : list;
+      if (avgSource.length > 0) {
+        const avg = avgSource.reduce((sum, p) => sum + (Number(p.correct) || 0), 0) / avgSource.length;
+        $("kpiAvg").textContent = `${avg.toFixed(1)} / 15`;
       } else {
         $("kpiAvg").textContent = "—";
       }
 
-      // Podium (top-3 of finished players)
+      // Podium (top-3 of finished players in current filter)
       const podiumCard = $("teacherPodiumCard");
       const podiumGrid = $("teacherPodiumGrid");
       if (finishedList.length > 0) {
@@ -2645,10 +3058,12 @@
               <div class="podium-bar">${s.medal}</div>
             </div>`;
           }
+          const gCfg = getGradeConfig(s.p.grade);
+          const total = Math.max(1, Number(s.p.total) || gCfg.questions.length);
           return `<div class="podium-slot place-${s.place}">
             <div class="podium-avatar">${escapeHtml(s.p.avatar || "🙂")}</div>
             <div class="podium-name">${escapeHtml(s.p.nickname)}</div>
-            <div class="podium-score">${Number(s.p.correct) || 0}/${QUESTIONS.length} · ${formatTime(s.p.totalTimeMs)}</div>
+            <div class="podium-score">${gCfg.shortLabel} · ${Number(s.p.correct) || 0}/${total} · ${formatTime(s.p.totalTimeMs)}</div>
             <div class="podium-bar">${s.medal}</div>
           </div>`;
         }).join("");
@@ -2671,7 +3086,13 @@
     }
 
     function renderStudentLeaderboard() {
-      const list = getRankList(currentPlayers);
+      const myGradeCfg = getGradeConfig(studentState.grade);
+      $("btnStudentFilterMy").textContent = `Мой класс (${myGradeCfg.shortLabel})`;
+      $("btnStudentFilterMy").classList.toggle("active", studentLbFilter === "my");
+      $("btnStudentFilterAll").classList.toggle("active", studentLbFilter === "all");
+
+      const filterKey = studentLbFilter === "my" ? myGradeCfg.id : "all";
+      const list = getFilteredPlayers(currentPlayers, filterKey);
       $("studentLeaderboardWrap").innerHTML = renderLeaderboardHtml(list, {
         showKick: false,
         highlightId: studentState.id
@@ -2679,7 +3100,9 @@
       if (studentState.status === "finished" && list.length > 0) {
         const myIdx = list.findIndex((p) => p.id === studentState.id);
         if (myIdx >= 0) {
-          $("finishRankNote").textContent = `Твоё место в рейтинге: ${myIdx + 1} из ${list.length}`;
+          $("finishRankNote").textContent = studentLbFilter === "my"
+            ? `Твоё место в ${myGradeCfg.id} классе: ${myIdx + 1} из ${list.length}`
+            : `Твоё место в общем рейтинге: ${myIdx + 1} из ${list.length}`;
         }
       }
     }
@@ -2703,6 +3126,12 @@
     // =========================================================================
     //  СЦЕНАРИЙ УЧЕНИКА
     // =========================================================================
+    function renderGradeGrid() {
+      document.querySelectorAll("#gradeGrid .grade-card").forEach((card) => {
+        card.classList.toggle("selected", card.getAttribute("data-grade") === selectedGrade);
+      });
+    }
+
     function renderAvatarGrid() {
       const grid = $("avatarGrid");
       grid.innerHTML = AVATARS.map((em) => `
@@ -2729,8 +3158,11 @@
 
     function publishStudentProgress() {
       if (!sync || !studentState.id) return;
+      const gCfg = getGradeConfig(studentState.grade);
       sync.publishPlayer({
         id: studentState.id,
+        grade: gCfg.id,
+        total: gCfg.questions.length,
         nickname: studentState.nickname,
         avatar: studentState.avatar,
         status: studentState.status,
@@ -2743,6 +3175,11 @@
     function startQuiz() {
       const nick = $("nicknameInput").value.trim().slice(0, 18);
       const err = $("joinError");
+      if (selectedGrade !== "5" && selectedGrade !== "8") {
+        err.textContent = "Пожалуйста, выбери свой класс (5 или 8) 🙂";
+        err.classList.remove("hidden");
+        return;
+      }
       if (nick.length < 2) {
         err.textContent = "Пожалуйста, введи никнейм (минимум 2 буквы) 🙂";
         err.classList.remove("hidden");
@@ -2753,6 +3190,7 @@
 
       studentState = {
         id: generatePlayerId(),
+        grade: selectedGrade,
         nickname: nick,
         avatar: selectedAvatar,
         status: "playing",
@@ -2762,6 +3200,7 @@
         totalTimeMs: 0,
         answers: []
       };
+      updateBrandSubtitle();
       saveStudentSession();
       publishStudentProgress();
 
@@ -2781,14 +3220,16 @@
     function renderQuestion() {
       stopQuestionTimer();
       questionLocked = false;
+      const gCfg = getGradeConfig(studentState.grade);
+      const questions = gCfg.questions;
       const idx = studentState.currentIndex;
-      if (idx >= QUESTIONS.length) {
+      if (idx >= questions.length) {
         finishQuiz();
         return;
       }
 
-      const q = QUESTIONS[idx];
-      $("qCounter").textContent = `Вопрос ${idx + 1} / ${QUESTIONS.length}`;
+      const q = questions[idx];
+      $("qCounter").textContent = `${gCfg.icon} ${gCfg.shortLabel} · Вопрос ${idx + 1} / ${questions.length}`;
       $("qCorrectCount").textContent = studentState.correct;
       const streakChip = $("qStreakChip");
       if (studentState.streak >= 2) {
@@ -2797,7 +3238,7 @@
       } else {
         streakChip.classList.add("hidden");
       }
-      $("qProgressFill").style.width = `${((idx + 1) / QUESTIONS.length) * 100}%`;
+      $("qProgressFill").style.width = `${((idx + 1) / questions.length) * 100}%`;
       $("qCategory").textContent = q.category;
       $("qText").textContent = q.text;
 
@@ -2828,10 +3269,10 @@
 
       $("qExplanation").classList.add("hidden");
       $("btnNextQuestion").textContent =
-        idx === QUESTIONS.length - 1 ? "Посмотреть результаты 🏆" : "Следующий вопрос →";
+        idx === questions.length - 1 ? "Посмотреть результаты 🏆" : "Следующий вопрос →";
 
       // Start countdown
-      const totalMs = QUIZ_CONFIG.secondsPerQuestion * 1000;
+      const totalMs = gCfg.secondsPerQuestion * 1000;
       questionStartTime = Date.now();
       updateTimerUi(totalMs, totalMs);
       questionTimer = setInterval(() => {
@@ -2862,9 +3303,10 @@
       questionLocked = true;
       stopQuestionTimer();
 
+      const gCfg = getGradeConfig(studentState.grade);
       const idx = studentState.currentIndex;
-      const q = QUESTIONS[idx];
-      const maxMs = QUIZ_CONFIG.secondsPerQuestion * 1000;
+      const q = gCfg.questions[idx];
+      const maxMs = gCfg.secondsPerQuestion * 1000;
       const elapsed = Math.min(maxMs, Math.max(0, Date.now() - questionStartTime));
       const isTimeout = chosenIdx === -1;
       const isRight = chosenIdx === q.correct;
@@ -2933,16 +3375,23 @@
     }
 
     function nextQuestion() {
+      const gCfg = getGradeConfig(studentState.grade);
       studentState.currentIndex += 1;
       saveStudentSession();
-      if (studentState.currentIndex >= QUESTIONS.length) {
+      if (studentState.currentIndex >= gCfg.questions.length) {
         finishQuiz();
       } else {
         renderQuestion();
       }
     }
 
-    function getResultTitle(score) {
+    function getResultTitle(score, grade) {
+      if (String(grade) === "8") {
+        if (score >= 13) return { medal: "🏆", title: "Мастер Python и алгоритмов!" };
+        if (score >= 10) return { medal: "🥇", title: "Уверенный Программист!" };
+        if (score >= 7)  return { medal: "🥈", title: "Юный Разработчик!" };
+        return { medal: "🌟", title: "Начинающий Кодер!" };
+      }
       if (score >= 13) return { medal: "🏆", title: "Мастер Информатики!" };
       if (score >= 10) return { medal: "🥇", title: "Цифровой Знаток!" };
       if (score >= 7)  return { medal: "🥈", title: "Уверенный Пользователь!" };
@@ -2951,24 +3400,29 @@
 
     function finishQuiz() {
       stopQuestionTimer();
+      const gCfg = getGradeConfig(studentState.grade);
+      studentState.grade = gCfg.id;
       studentState.status = "finished";
+      updateBrandSubtitle();
       saveStudentSession();
       publishStudentProgress();
       playTone("finish");
       launchConfetti(85);
 
-      const { medal, title } = getResultTitle(studentState.correct);
-      const pct = Math.round((studentState.correct / QUESTIONS.length) * 100);
+      const { medal, title } = getResultTitle(studentState.correct, gCfg.id);
+      const total = gCfg.questions.length;
+      const pct = Math.round((studentState.correct / total) * 100);
       $("finishMedal").textContent = medal;
       $("finishTitle").textContent = title;
-      $("finishScore").textContent = `${studentState.correct} / ${QUESTIONS.length}`;
+      $("finishScore").textContent = `${studentState.correct} / ${total}`;
       $("finishAccuracy").textContent = `${pct}%`;
       $("finishTime").textContent = formatTime(studentState.totalTimeMs);
 
       // Build review list
       const rev = $("reviewList");
       rev.innerHTML = studentState.answers.map((a, idx) => {
-        const q = QUESTIONS[a.qIndex];
+        const q = gCfg.questions[a.qIndex];
+        if (!q) return "";
         const yourAns = a.selected >= 0 ? q.options[a.selected] : "Время вышло";
         const rightAns = q.options[q.correct];
         return `
@@ -2995,12 +3449,16 @@
 
       const saved = loadStudentSession();
       if (saved) {
+        if (!saved.grade) saved.grade = "5";
         studentState = saved;
+        selectedGrade = saved.grade;
+        updateBrandSubtitle();
+        const gCfg = getGradeConfig(saved.grade);
         if (saved.status === "finished") {
           finishQuiz();
           return;
         }
-        if (saved.status === "playing" && saved.currentIndex < QUESTIONS.length) {
+        if (saved.status === "playing" && saved.currentIndex < gCfg.questions.length) {
           $("studentJoinCard").classList.add("hidden");
           $("studentFinishCard").classList.add("hidden");
           $("studentQuizCard").classList.remove("hidden");
@@ -3009,9 +3467,11 @@
         }
       }
 
+      updateBrandSubtitle();
       $("studentJoinCard").classList.remove("hidden");
       $("studentQuizCard").classList.add("hidden");
       $("studentFinishCard").classList.add("hidden");
+      renderGradeGrid();
       renderAvatarGrid();
     }
 
@@ -3020,6 +3480,7 @@
       $("studentView").classList.add("hidden");
       $("teacherView").classList.remove("hidden");
       $("fileBanner").classList.toggle("hidden", window.location.protocol !== "file:" || Boolean(customBaseUrl));
+      updateBrandSubtitle();
       refreshTeacherQr();
       renderTeacherDashboard();
     }
@@ -3028,33 +3489,37 @@
     //  ЭКСПОРТ CSV (UTF-8 BOM + ";" для русского Excel)
     // =========================================================================
     function exportCsv() {
-      const list = getRankList(currentPlayers);
+      const list = getFilteredPlayers(currentPlayers, teacherGradeFilter);
       if (!list.length) {
         showToast("Пока нечего скачивать — список пуст");
         return;
       }
       const csvCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-      const header = ["Место", "Никнейм", "Аватар", "Верных ответов", "Всего вопросов", "Точность (%)", "Время", "Статус"];
+      const header = ["Место", "Класс", "Никнейм", "Аватар", "Верных ответов", "Всего вопросов", "Точность (%)", "Время", "Статус"];
       const lines = [header.map(csvCell).join(";")];
       list.forEach((p, idx) => {
+        const gCfg = getGradeConfig(p.grade);
+        const total = Math.max(1, Number(p.total) || gCfg.questions.length);
         const correct = Number(p.correct) || 0;
-        const acc = Math.round((correct / QUESTIONS.length) * 100);
+        const acc = Math.round((correct / total) * 100);
         lines.push([
           idx + 1,
+          gCfg.label,
           p.nickname,
           p.avatar || "",
           correct,
-          QUESTIONS.length,
+          total,
           acc,
           formatTime(p.totalTimeMs),
           p.status === "finished" ? "Завершил" : "В игре"
         ].map(csvCell).join(";"));
       });
 
+      const suffix = teacherGradeFilter === "all" ? "all" : `${teacherGradeFilter}kl`;
       const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `InfoQuiz5_${roomCode}.csv`;
+      a.download = `InfoQuiz_${roomCode}_${suffix}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3163,6 +3628,31 @@
       document.querySelectorAll(".modal-backdrop").forEach((bd) => {
         bd.addEventListener("click", (e) => {
           if (e.target === bd) bd.classList.add("hidden");
+        });
+      });
+
+      // Teacher grade filter pills
+      document.querySelectorAll("[data-teacher-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          teacherGradeFilter = btn.getAttribute("data-teacher-filter") || "all";
+          renderTeacherDashboard();
+        });
+      });
+
+      // Student grade selector cards
+      document.querySelectorAll("#gradeGrid .grade-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          selectedGrade = card.getAttribute("data-grade");
+          renderGradeGrid();
+          $("joinError").classList.add("hidden");
+        });
+      });
+
+      // Student leaderboard filter pills
+      document.querySelectorAll("[data-student-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          studentLbFilter = btn.getAttribute("data-student-filter") || "my";
+          renderStudentLeaderboard();
         });
       });
 
