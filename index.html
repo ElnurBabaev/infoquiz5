@@ -1581,6 +1581,73 @@
       color: #5b21b6;
     }
 
+    /* Delivery Status Pill on Finish Card */
+    .delivery-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #fff;
+    }
+
+    .delivery-bar.delivered {
+      background: rgba(16, 185, 129, 0.32);
+      border-color: rgba(167, 243, 208, 0.65);
+    }
+
+    .delivery-bar.pending {
+      background: rgba(245, 158, 11, 0.34);
+      border-color: rgba(253, 230, 138, 0.72);
+    }
+
+    .resend-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      background: #fff;
+      color: #1e293b;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+    }
+
+    .resend-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Review Explanation Box */
+    .review-exp {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .finish-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .finish-actions .btn {
+      flex: 1 1 200px;
+    }
+
     /* Responsive */
     @media (max-width: 960px) {
       .teacher-grid {
@@ -1865,6 +1932,10 @@
               <div class="f-stat-lbl">Время</div>
             </div>
           </div>
+          <div class="delivery-bar pending" id="deliveryBar">
+            <span id="deliveryText">⏳ Отправляем результат в рейтинг…</span>
+            <button class="resend-btn hidden" id="btnResendResult" type="button">🔄 Отправить ещё раз</button>
+          </div>
         </div>
 
         <div class="card" style="margin-bottom:16px;">
@@ -1879,9 +1950,14 @@
         </div>
 
         <div class="card">
-          <button class="btn btn-soft" id="btnToggleReview" type="button" style="width:100%;">
-            📖 Разбор моих ответов
-          </button>
+          <div class="finish-actions" style="margin-top:0;">
+            <button class="btn btn-soft" id="btnToggleReview" type="button">
+              📖 Разбор моих ответов
+            </button>
+            <button class="btn btn-primary" id="btnRetryQuiz" type="button">
+              🔄 Пройти ещё раз
+            </button>
+          </div>
           <div class="review-list hidden" id="reviewList"></div>
         </div>
       </div>
@@ -2481,55 +2557,90 @@
     }
 
     // =========================================================================
-    //  3-УРОВНЕВЫЙ SYNC MANAGER (Firebase REST / MQTT WSS / LocalStorage + BC)
+    //  3-УРОВНЕВЫЙ SYNC MANAGER (Firebase REST / Пул из 3 MQTT WSS / Local + BC)
     // =========================================================================
+    const MQTT_BROKERS = [
+      { url: "wss://mqtt.eclipseprojects.io:443/mqtt", label: "Eclipse" },
+      { url: "wss://broker.emqx.io:8084/mqtt", label: "EMQX" },
+      { url: "wss://broker.hivemq.com:8884/mqtt", label: "HiveMQ" }
+    ];
+
     class SyncManager {
-      constructor({ room, fbUrl, onPlayers, onStatus }) {
+      constructor({ room, fbUrl, isTeacher = false, onPlayers, onStatus, onDelivery }) {
         this.room = room;
         this.fbUrl = normalizeUrl(fbUrl);
+        this.isTeacher = Boolean(isTeacher);
         this.onPlayers = onPlayers;
         this.onStatus = onStatus;
+        this.onDelivery = onDelivery;
         this.players = {};
+        this.deletedAt = {};
+        this.ownPlayer = null;
+        this.ownDelivered = false;
         this.destroyed = false;
-        this.mqttClient = null;
-        this.mqttFallbackTimer = null;
+        this.brokers = [];
+        this.mqttStatusTimer = null;
         this.fbPollTimer = null;
+        this.retryTimer = null;
         this.bc = null;
         this.localKey = `inf5quiz_room_${this.room}`;
-        this.brokerLabel = "";
         this._boundStorage = this._onStorage.bind(this);
         this._boundVis = this._onVisibility.bind(this);
+        this._boundOnline = this._onOnline.bind(this);
+      }
+
+      setIsTeacher(flag) {
+        this.isTeacher = Boolean(flag);
+        if (this.isTeacher && !this.fbUrl) {
+          this.brokers.forEach((b) => {
+            if (b.connected) this._mirrorAllToBroker(b);
+          });
+        }
       }
 
       start() {
         this.loadLocal();
         this.setupLocalBus();
+        this.retryTimer = setInterval(() => {
+          if (!this.destroyed && this.ownPlayer && !this.ownDelivered) {
+            this.retryOwnPublish();
+          }
+        }, 5000);
 
         if (this.fbUrl) {
           this.startFirebase();
         } else {
-          this.startMqtt();
+          this.startMqttPool();
         }
       }
 
       destroy() {
         this.destroyed = true;
-        if (this.mqttFallbackTimer) clearTimeout(this.mqttFallbackTimer);
+        if (this.mqttStatusTimer) clearTimeout(this.mqttStatusTimer);
         if (this.fbPollTimer) clearInterval(this.fbPollTimer);
-        if (this.mqttClient) {
-          try { this.mqttClient.end(true); } catch (_) {}
-          this.mqttClient = null;
-        }
+        if (this.retryTimer) clearInterval(this.retryTimer);
+        this.brokers.forEach((b) => {
+          if (b.client) {
+            try { b.client.end(true); } catch (_) {}
+            b.client = null;
+          }
+        });
+        this.brokers = [];
         if (this.bc) {
           try { this.bc.close(); } catch (_) {}
           this.bc = null;
         }
         window.removeEventListener("storage", this._boundStorage);
         document.removeEventListener("visibilitychange", this._boundVis);
+        window.removeEventListener("online", this._boundOnline);
       }
 
       emitStatus(state, text) {
         if (!this.destroyed && this.onStatus) this.onStatus(state, text);
+      }
+
+      emitDelivery(status) {
+        if (!this.destroyed && this.onDelivery) this.onDelivery(status);
       }
 
       emitPlayers() {
@@ -2566,10 +2677,13 @@
               if (msg.type === "upsert" && msg.player && msg.player.id) {
                 this.mergePlayer(msg.player);
               } else if (msg.type === "delete" && msg.id) {
+                this.deletedAt[msg.id] = Date.now();
                 delete this.players[msg.id];
                 this.saveLocal();
                 this.emitPlayers();
               } else if (msg.type === "clear") {
+                const now = Date.now();
+                Object.keys(this.players).forEach((id) => { this.deletedAt[id] = now; });
                 this.players = {};
                 this.saveLocal();
                 this.emitPlayers();
@@ -2579,6 +2693,7 @@
         }
         window.addEventListener("storage", this._boundStorage);
         document.addEventListener("visibilitychange", this._boundVis);
+        window.addEventListener("online", this._boundOnline);
       }
 
       _onStorage(ev) {
@@ -2588,19 +2703,31 @@
       }
 
       _onVisibility() {
-        if (this.fbUrl && !document.hidden && !this.destroyed) {
-          this.pollFirebase();
+        if (!document.hidden && !this.destroyed) {
+          if (this.fbUrl) this.pollFirebase();
+          if (this.ownPlayer && !this.ownDelivered) this.retryOwnPublish();
+        }
+      }
+
+      _onOnline() {
+        if (!this.destroyed && this.ownPlayer && !this.ownDelivered) {
+          this.retryOwnPublish();
         }
       }
 
       mergePlayer(p) {
-        if (!p || !p.id) return;
+        if (!p || !p.id) return false;
+        const ts = Number(p.updatedAt) || 0;
+        const delTs = Number(this.deletedAt[p.id]) || 0;
+        if (delTs && ts <= delTs) return false;
         const existing = this.players[p.id];
-        if (!existing || (Number(p.updatedAt) || 0) >= (Number(existing.updatedAt) || 0)) {
+        if (!existing || ts >= (Number(existing.updatedAt) || 0)) {
           this.players[p.id] = p;
           this.saveLocal();
           this.emitPlayers();
+          return true;
         }
+        return false;
       }
 
       // --- Tier 1: Firebase Realtime Database REST ---
@@ -2631,71 +2758,86 @@
         }
       }
 
-      // --- Tier 2: Zero-Config MQTT over WSS ---
-      startMqtt() {
+      // --- Tier 2: Simultaneous 3-Broker MQTT WSS Pool ---
+      startMqttPool() {
         if (typeof mqtt === "undefined" || !mqtt.connect) {
           this.emitStatus("local", "Локальный режим");
           return;
         }
-        this.connectMqttBroker("wss://broker.emqx.io:8084/mqtt", "EMQX", true);
+        this.emitStatus("connecting", "Подключение…");
+        this.mqttStatusTimer = setTimeout(() => {
+          if (!this.destroyed && this.getConnectedBrokers().length === 0) {
+            this.emitStatus("local", "Локальный режим");
+          }
+        }, 5500);
+
+        MQTT_BROKERS.forEach((cfg) => this._connectBroker(cfg));
       }
 
-      connectMqttBroker(url, label, allowFallback) {
+      getConnectedBrokers() {
+        return this.brokers.filter((b) => b.connected && b.client && b.client.connected);
+      }
+
+      _updatePoolStatus() {
+        if (this.destroyed || this.fbUrl) return;
+        const conn = this.getConnectedBrokers();
+        if (conn.length >= 2) {
+          if (this.mqttStatusTimer) clearTimeout(this.mqttStatusTimer);
+          this.emitStatus("online", `Онлайн (${conn.length}/${MQTT_BROKERS.length})`);
+        } else if (conn.length === 1) {
+          if (this.mqttStatusTimer) clearTimeout(this.mqttStatusTimer);
+          this.emitStatus("online", `Онлайн (${conn[0].label})`);
+        } else if (!this.mqttStatusTimer) {
+          this.emitStatus("local", "Локальный режим");
+        }
+      }
+
+      _connectBroker(cfg) {
         if (this.destroyed) return;
-        this.brokerLabel = label;
-        this.emitStatus("connecting", `Подключение (${label})…`);
+        const entry = {
+          url: cfg.url,
+          label: cfg.label,
+          client: null,
+          connected: false,
+          seenVersions: new Map()
+        };
+        this.brokers.push(entry);
 
-        if (this.mqttClient) {
-          try { this.mqttClient.end(true); } catch (_) {}
-          this.mqttClient = null;
-        }
-        if (this.mqttFallbackTimer) {
-          clearTimeout(this.mqttFallbackTimer);
-          this.mqttFallbackTimer = null;
-        }
-
-        let connectedOnce = false;
-        const topicWild = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/+`;
-        const clientId = `inf5_${this.room}_${Math.random().toString(16).slice(2, 10)}`;
+        const topicPrefix = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/`;
+        const topicWild = `${topicPrefix}+`;
+        const clientId = `inf5_${this.room}_${cfg.label.slice(0, 2).toLowerCase()}_${Math.random().toString(16).slice(2, 9)}`;
 
         try {
-          const client = mqtt.connect(url, {
+          const client = mqtt.connect(cfg.url, {
             clientId,
             clean: true,
-            connectTimeout: 5000,
-            reconnectPeriod: 4000
+            keepalive: 25,
+            connectTimeout: 8000,
+            reconnectPeriod: 3500
           });
-          this.mqttClient = client;
-
-          if (allowFallback) {
-            this.mqttFallbackTimer = setTimeout(() => {
-              if (!connectedOnce && !this.destroyed) {
-                this.connectMqttBroker("wss://broker.hivemq.com:8884/mqtt", "HiveMQ", false);
-              }
-            }, 5200);
-          } else {
-            this.mqttFallbackTimer = setTimeout(() => {
-              if (!connectedOnce && !this.destroyed) {
-                this.emitStatus("local", "Локальный режим");
-              }
-            }, 6000);
-          }
+          entry.client = client;
 
           client.on("connect", () => {
             if (this.destroyed) return;
-            connectedOnce = true;
-            if (this.mqttFallbackTimer) clearTimeout(this.mqttFallbackTimer);
-            this.emitStatus("online", `Онлайн (${label})`);
+            entry.connected = true;
+            this._updatePoolStatus();
             client.subscribe(topicWild, { qos: 1 });
+            if (this.ownPlayer) {
+              this._sendRecordToBroker(entry, this.ownPlayer, true);
+            }
+            if (this.isTeacher) {
+              this._mirrorAllToBroker(entry);
+            }
           });
 
           client.on("message", (topic, payloadBuf) => {
             if (this.destroyed) return;
-            const prefix = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/`;
-            if (!topic.startsWith(prefix)) return;
-            const id = topic.slice(prefix.length);
+            if (!topic.startsWith(topicPrefix)) return;
+            const id = topic.slice(topicPrefix.length);
             const raw = payloadBuf ? payloadBuf.toString() : "";
             if (!raw) {
+              entry.seenVersions.delete(id);
+              this.deletedAt[id] = Date.now();
               if (this.players[id]) {
                 delete this.players[id];
                 this.saveLocal();
@@ -2705,52 +2847,130 @@
             }
             try {
               const p = JSON.parse(raw);
-              if (p && p.id) this.mergePlayer(p);
+              if (!p || !p.id) return;
+              const ts = Number(p.updatedAt) || 0;
+              entry.seenVersions.set(p.id, Math.max(entry.seenVersions.get(p.id) || 0, ts));
+              const merged = this.mergePlayer(p);
+              if (merged && this.isTeacher) {
+                this._mirrorToOtherBrokers(entry, p);
+              }
             } catch (_) {}
           });
 
+          client.on("close", () => {
+            entry.connected = false;
+            this._updatePoolStatus();
+          });
+
           client.on("offline", () => {
-            if (!this.destroyed && !connectedOnce) {
-              this.emitStatus("local", "Локальный режим");
-            }
+            entry.connected = false;
+            this._updatePoolStatus();
           });
 
           client.on("error", () => {
-            if (!this.destroyed && !connectedOnce && !allowFallback) {
-              this.emitStatus("local", "Локальный режим");
-            }
+            entry.connected = false;
+            this._updatePoolStatus();
           });
         } catch (_) {
-          this.emitStatus("local", "Локальный режим");
+          entry.connected = false;
         }
+      }
+
+      _sendRecordToBroker(entry, record, isOwn) {
+        if (!entry || !entry.client || !entry.client.connected || !record || !record.id) return;
+        const ts = Number(record.updatedAt) || 0;
+        const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${record.id}`;
+        try {
+          entry.seenVersions.set(record.id, Math.max(entry.seenVersions.get(record.id) || 0, ts));
+          entry.client.publish(topic, JSON.stringify(record), { retain: true, qos: 1 }, (err) => {
+            if (!err && isOwn && this.ownPlayer && this.ownPlayer.id === record.id &&
+                (Number(this.ownPlayer.updatedAt) || 0) === ts) {
+              this.ownDelivered = true;
+              this.emitDelivery("delivered");
+            }
+          });
+        } catch (_) {}
+      }
+
+      _mirrorToOtherBrokers(sourceEntry, record) {
+        const ts = Number(record.updatedAt) || 0;
+        this.brokers.forEach((b) => {
+          if (b === sourceEntry || !b.connected || !b.client || !b.client.connected) return;
+          if ((b.seenVersions.get(record.id) || 0) < ts) {
+            this._sendRecordToBroker(b, record, false);
+          }
+        });
+      }
+
+      _mirrorAllToBroker(targetEntry) {
+        if (!targetEntry || !targetEntry.connected) return;
+        Object.values(this.players).forEach((p) => {
+          if (!p || !p.id) return;
+          const ts = Number(p.updatedAt) || 0;
+          if ((targetEntry.seenVersions.get(p.id) || 0) < ts) {
+            this._sendRecordToBroker(targetEntry, p, false);
+          }
+        });
       }
 
       // --- Public Write Operations ---
       async publishPlayer(player) {
         const record = { ...player, updatedAt: Date.now() };
+        this.ownPlayer = record;
+        this.ownDelivered = false;
+        this.emitDelivery("pending");
+        delete this.deletedAt[record.id];
         this.mergePlayer(record);
         if (this.bc) {
           try { this.bc.postMessage({ type: "upsert", player: record }); } catch (_) {}
         }
+        await this._transmitOwnRecord(record);
+      }
 
+      async retryOwnPublish() {
+        if (!this.ownPlayer || this.destroyed) return;
+        this.emitDelivery("pending");
+        await this._transmitOwnRecord(this.ownPlayer);
+      }
+
+      async forceResendOwn() {
+        if (!this.ownPlayer || this.destroyed) return;
+        this.ownPlayer = { ...this.ownPlayer, updatedAt: Date.now() };
+        this.ownDelivered = false;
+        this.emitDelivery("pending");
+        this.mergePlayer(this.ownPlayer);
+        if (this.bc) {
+          try { this.bc.postMessage({ type: "upsert", player: this.ownPlayer }); } catch (_) {}
+        }
+        await this._transmitOwnRecord(this.ownPlayer);
+      }
+
+      async _transmitOwnRecord(record) {
         if (this.fbUrl) {
           try {
-            await fetch(`${this.fbUrl}/rooms/${encodeURIComponent(this.room)}/players/${encodeURIComponent(record.id)}.json`, {
+            const res = await fetch(`${this.fbUrl}/rooms/${encodeURIComponent(this.room)}/players/${encodeURIComponent(record.id)}.json`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(record)
             });
+            if (res.ok && this.ownPlayer && this.ownPlayer.id === record.id) {
+              this.ownDelivered = true;
+              this.emitDelivery("delivered");
+            }
           } catch (_) {}
-        } else if (this.mqttClient && this.mqttClient.connected) {
-          const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${record.id}`;
-          try {
-            this.mqttClient.publish(topic, JSON.stringify(record), { retain: true, qos: 1 });
-          } catch (_) {}
+        } else {
+          const conn = this.getConnectedBrokers();
+          if (conn.length === 0) {
+            this.emitDelivery("pending");
+            return;
+          }
+          conn.forEach((b) => this._sendRecordToBroker(b, record, true));
         }
       }
 
       async removePlayer(id) {
         if (!id) return;
+        this.deletedAt[id] = Date.now();
         delete this.players[id];
         this.saveLocal();
         this.emitPlayers();
@@ -2764,16 +2984,19 @@
               method: "DELETE"
             });
           } catch (_) {}
-        } else if (this.mqttClient && this.mqttClient.connected) {
+        } else {
           const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${id}`;
-          try {
-            this.mqttClient.publish(topic, "", { retain: true, qos: 1 });
-          } catch (_) {}
+          this.getConnectedBrokers().forEach((b) => {
+            b.seenVersions.delete(id);
+            try { b.client.publish(topic, "", { retain: true, qos: 1 }); } catch (_) {}
+          });
         }
       }
 
       async clearRoom() {
+        const now = Date.now();
         const ids = Object.keys(this.players);
+        ids.forEach((id) => { this.deletedAt[id] = now; });
         this.players = {};
         this.saveLocal();
         this.emitPlayers();
@@ -2787,12 +3010,13 @@
               method: "DELETE"
             });
           } catch (_) {}
-        } else if (this.mqttClient && this.mqttClient.connected) {
-          ids.forEach((id) => {
-            const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${id}`;
-            try {
-              this.mqttClient.publish(topic, "", { retain: true, qos: 1 });
-            } catch (_) {}
+        } else {
+          this.getConnectedBrokers().forEach((b) => {
+            ids.forEach((id) => {
+              b.seenVersions.delete(id);
+              const topic = `${QUIZ_CONFIG.topicPrefix}/${this.room}/players/${id}`;
+              try { b.client.publish(topic, "", { retain: true, qos: 1 }); } catch (_) {}
+            });
           });
         }
       }
@@ -2855,6 +3079,7 @@
     };
     let selectedGrade = paramGrade;
     let selectedAvatar = AVATARS[0];
+    let lastAttempt = null; // { id, nickname, grade }
     let questionStartTime = 0;
     let questionTimer = null;
     let questionLocked = false;
@@ -3188,8 +3413,12 @@
       }
       err.classList.add("hidden");
 
+      const reuseId = lastAttempt &&
+        lastAttempt.grade === selectedGrade &&
+        lastAttempt.nickname.trim().toLowerCase() === nick.toLowerCase();
+
       studentState = {
-        id: generatePlayerId(),
+        id: reuseId ? lastAttempt.id : generatePlayerId(),
         grade: selectedGrade,
         nickname: nick,
         avatar: selectedAvatar,
@@ -3200,6 +3429,7 @@
         totalTimeMs: 0,
         answers: []
       };
+      lastAttempt = null;
       updateBrandSubtitle();
       saveStudentSession();
       publishStudentProgress();
@@ -3338,37 +3568,47 @@
         $("qStreakChip").classList.add("hidden");
       }
 
-      // Highlight options
+      // Highlight options (NEVER reveal correct answer on wrong/timeout during the quiz!)
       $("qOptions").querySelectorAll(".opt-btn").forEach((btn, i) => {
         btn.disabled = true;
         const mark = btn.querySelector(".opt-mark");
-        if (i === q.correct) {
-          btn.classList.add("correct-reveal");
-          mark.textContent = "✅";
-        } else if (i === chosenIdx && !isRight) {
-          btn.classList.add("wrong-reveal");
-          mark.textContent = "❌";
-        } else {
+        if (isRight) {
+          if (i === chosenIdx) {
+            btn.classList.add("correct-reveal");
+            mark.textContent = "✅";
+          } else {
+            btn.classList.add("dimmed");
+          }
+        } else if (isTimeout) {
           btn.classList.add("dimmed");
+        } else {
+          if (i === chosenIdx) {
+            btn.classList.add("wrong-reveal");
+            mark.textContent = "❌";
+          } else {
+            btn.classList.add("dimmed");
+          }
         }
       });
 
-      // Explanation
+      // Explanation (reveal full explanation only when right; otherwise defer to final review)
       const expBox = $("qExplanation");
       expBox.classList.remove("good", "bad", "timeout", "hidden");
       if (isTimeout) {
         expBox.classList.add("timeout");
         $("expTitle").textContent = "⏱️ Время вышло!";
+        $("expText").textContent = "Правильный ответ и объяснение можно будет посмотреть в конце теста в разделе «Разбор моих ответов».";
       } else if (isRight) {
         expBox.classList.add("good");
         $("expTitle").textContent = studentState.streak >= 3
           ? `🎉 Супер! Серия ${studentState.streak} подряд!`
           : "🎉 Отлично! Верный ответ!";
+        $("expText").textContent = q.explanation;
       } else {
         expBox.classList.add("bad");
-        $("expTitle").textContent = "😅 Почти! Запомним на будущее:";
+        $("expTitle").textContent = "❌ Ответ неверный";
+        $("expText").textContent = "Правильный ответ и объяснение откроются в конце теста в разделе «Разбор моих ответов».";
       }
-      $("expText").textContent = q.explanation;
 
       saveStudentSession();
       publishStudentProgress();
@@ -3418,7 +3658,7 @@
       $("finishAccuracy").textContent = `${pct}%`;
       $("finishTime").textContent = formatTime(studentState.totalTimeMs);
 
-      // Build review list
+      // Build review list (shows correct answer + explanation after quiz ends)
       const rev = $("reviewList");
       rev.innerHTML = studentState.answers.map((a, idx) => {
         const q = gCfg.questions[a.qIndex];
@@ -3430,8 +3670,9 @@
             <div class="review-q">${a.isRight ? "✅" : "❌"} ${idx + 1}. ${escapeHtml(q.text)}</div>
             <div class="review-a">
               Твой ответ: <strong>${escapeHtml(yourAns)}</strong>
-              ${a.isRight ? "" : ` · Верный: <strong>${escapeHtml(rightAns)}</strong>`}
+              ${a.isRight ? "" : ` · Верный ответ: <strong>${escapeHtml(rightAns)}</strong>`}
             </div>
+            <div class="review-exp">💡 ${escapeHtml(q.explanation)}</div>
           </div>
         `;
       }).join("");
@@ -3440,6 +3681,66 @@
       $("studentQuizCard").classList.add("hidden");
       $("studentFinishCard").classList.remove("hidden");
       renderStudentLeaderboard();
+    }
+
+    function retryQuiz() {
+      stopQuestionTimer();
+      lastAttempt = {
+        id: studentState.id,
+        nickname: studentState.nickname,
+        grade: studentState.grade
+      };
+      const prevNick = studentState.nickname || "";
+      const prevGrade = studentState.grade || selectedGrade;
+      const prevAvatar = studentState.avatar || selectedAvatar;
+
+      try { localStorage.removeItem(studentSessionKey()); } catch (_) {}
+
+      studentState = {
+        id: "",
+        grade: "",
+        nickname: "",
+        avatar: prevAvatar,
+        status: "idle",
+        currentIndex: 0,
+        correct: 0,
+        streak: 0,
+        totalTimeMs: 0,
+        answers: []
+      };
+      selectedGrade = prevGrade;
+      selectedAvatar = prevAvatar;
+
+      $("nicknameInput").value = prevNick;
+      $("nickCharCount").textContent = `${prevNick.length} / 18`;
+      $("joinError").classList.add("hidden");
+      $("reviewList").classList.add("hidden");
+      $("btnToggleReview").textContent = "📖 Разбор моих ответов";
+
+      $("studentFinishCard").classList.add("hidden");
+      $("studentQuizCard").classList.add("hidden");
+      $("studentJoinCard").classList.remove("hidden");
+      updateBrandSubtitle();
+      renderGradeGrid();
+      renderAvatarGrid();
+    }
+
+    function onDeliveryUpdated(status) {
+      const bar = $("deliveryBar");
+      const text = $("deliveryText");
+      const btn = $("btnResendResult");
+      if (!bar || !text || !btn) return;
+      if (status === "delivered") {
+        bar.classList.remove("pending");
+        bar.classList.add("delivered");
+        text.textContent = "✅ Результат доставлен в рейтинг";
+        btn.classList.add("hidden");
+      } else {
+        bar.classList.remove("delivered");
+        bar.classList.add("pending");
+        text.textContent = "⏳ Отправляем результат в рейтинг…";
+        btn.classList.remove("hidden");
+      }
     }
 
     function showStudentView() {
@@ -3536,14 +3837,19 @@
       sync = new SyncManager({
         room: roomCode,
         fbUrl: activeFbUrl,
+        isTeacher: currentMode === "teacher",
         onPlayers: onPlayersUpdated,
-        onStatus: onStatusUpdated
+        onStatus: onStatusUpdated,
+        onDelivery: onDeliveryUpdated
       });
       sync.start();
     }
 
     function switchMode(mode) {
       currentMode = mode;
+      if (sync && sync.setIsTeacher) {
+        sync.setIsTeacher(mode === "teacher");
+      }
       $("btnModeTeacher").classList.toggle("active", mode === "teacher");
       $("btnModeStudent").classList.toggle("active", mode === "student");
       if (mode === "teacher") {
@@ -3675,6 +3981,13 @@
         $("btnToggleReview").textContent = rl.classList.contains("hidden")
           ? "📖 Разбор моих ответов"
           : "🔼 Скрыть разбор";
+      });
+      $("btnRetryQuiz").addEventListener("click", retryQuiz);
+      $("btnResendResult").addEventListener("click", () => {
+        if (sync && sync.forceResendOwn) {
+          sync.forceResendOwn();
+          showToast("🔄 Отправляем результат ещё раз…");
+        }
       });
     }
 
